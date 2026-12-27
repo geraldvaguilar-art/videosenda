@@ -1,0 +1,30 @@
+name: Avisar de versiones de NewPipe
+
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Comparar con la última versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BASE=$(cat videosenda/base.txt)
+          LAST=$(gh api repos/TeamNewPipe/NewPipe/releases/latest --jq .tag_name)
+          LAST=${LAST#v}
+          echo "VideoSenda usa NewPipe $BASE; la última es $LAST."
+          [ "$BASE" != "$LAST" ] || exit 0
+          TITLE="Incorporar NewPipe $LAST"
+          FOUND=$(gh issue list --state all --limit 200 --json title --jq '.[].title' | grep -Fxc "$TITLE" || true)
+          [ "$FOUND" = 0 ] || exit 0
+          gh issue create --title "$TITLE" \
+            --body "Ya salió NewPipe $LAST y VideoSenda sigue en la $BASE. Novedades: https://github.com/TeamNewPipe/NewPipe/releases/tag/v$LAST"

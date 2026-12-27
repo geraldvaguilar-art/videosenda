@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="based_on_newpipe_title">Based on NewPipe</string>
+    <string name="based_on_newpipe_description">VideoSenda is a modified version of NewPipe, created by Team NewPipe. It is an independent app: it is neither made nor endorsed by them.</string>
+</resources>

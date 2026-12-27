@@ -43,6 +43,8 @@ import net.newpipe.app.theme.spaceXSmall
 import net.newpipe.app.theme.spaceXXSmall
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.app_description
+import newpipe.shared.generated.resources.based_on_newpipe_description
+import newpipe.shared.generated.resources.based_on_newpipe_title
 import newpipe.shared.generated.resources.contribution_encouragement
 import newpipe.shared.generated.resources.contribution_title
 import newpipe.shared.generated.resources.donation_encouragement
@@ -53,9 +55,6 @@ import newpipe.shared.generated.resources.faq_title
 import newpipe.shared.generated.resources.give_back
 import newpipe.shared.generated.resources.ic_foreground
 import newpipe.shared.generated.resources.open_in_browser
-import newpipe.shared.generated.resources.privacy_policy_encouragement
-import newpipe.shared.generated.resources.privacy_policy_title
-import newpipe.shared.generated.resources.read_privacy_policy
 import newpipe.shared.generated.resources.view_on_github
 import newpipe.shared.generated.resources.website_encouragement
 import newpipe.shared.generated.resources.website_title
@@ -152,10 +151,10 @@ private fun defaultLinks() = listOf(
         url = Constants.URL_WEBSITE
     ),
     Link(
-        title = stringResource(Res.string.privacy_policy_title),
-        description = stringResource(Res.string.privacy_policy_encouragement),
-        action = stringResource(Res.string.read_privacy_policy),
-        url = Constants.URL_PRIVACY
+        title = stringResource(Res.string.based_on_newpipe_title),
+        description = stringResource(Res.string.based_on_newpipe_description),
+        action = stringResource(Res.string.view_on_github),
+        url = Constants.URL_NEWPIPE_GITHUB
     )
 )
 

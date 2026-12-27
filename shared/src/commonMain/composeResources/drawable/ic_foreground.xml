@@ -1,15 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ SPDX-FileCopyrightText: 2026 NewPipe e.V. <https://newpipe-ev.de>
-  ~ SPDX-License-Identifier: GPL-3.0-or-later
-  -->
+<!-- VideoSenda logo: the Senda trail ending in a play button. See videosenda/iconos.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="470dp"
+    android:width="464dp"
     android:height="464dp"
-    android:viewportWidth="470"
-    android:viewportHeight="464">
-    <path
-        android:pathData="M144.1,388.93L191.69,358.59L192.69,157.51L315.15,230.22L226.54,281.32V339.8L410.63,230.22L143.85,73.44L144.1,388.93Z"
-        android:fillColor="#ffffff"
-        android:fillType="evenOdd"/>
+    android:viewportWidth="90"
+    android:viewportHeight="90">
+    <group
+        android:translateX="-7"
+        android:translateY="-9">
+        <path
+            android:pathData="M38,82 C38,66 66,73 66,63 C66,54 49,60 49,53"
+            android:strokeWidth="7"
+            android:strokeColor="#ffffff"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M43,25 L43,43 L59,34 Z"
+            android:fillColor="#ffffff"
+            android:strokeWidth="6"
+            android:strokeColor="#ffffff"
+            android:strokeLineJoin="round" />
+    </group>
 </vector>
