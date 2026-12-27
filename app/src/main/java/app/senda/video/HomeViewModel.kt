@@ -6,19 +6,26 @@
 package app.senda.video
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+import io.reactivex.rxjava3.schedulers.Schedulers
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.schabi.newpipe.NewPipeDatabase
 
 /** Keeps the home screen while the phone is rotated or a video is being watched. */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     data class State(
         val videos: List<Video> = emptyList(),
+        val unfinished: List<Unfinished> = emptyList(),
+        val filter: Filter = Filter.ALL,
         val loading: Boolean = false,
         val hasTastes: Boolean = true,
         val error: Throwable? = null,
@@ -33,6 +40,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val seen = HashSet<String>()
 
     val state: LiveData<State> = mutableState
+
+    /** It changes by itself after watching a video. */
+    private val history = NewPipeDatabase.getInstance(application).streamHistoryDAO().getStatistics()
+        .throttleLatest(2, TimeUnit.SECONDS)
+        .map { HomeLoader.unfinished(it, store.hidden().keys, System.currentTimeMillis()) }
+        .distinctUntilChanged()
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread())
+        .subscribe(
+            { mutableState.value = current.copy(unfinished = it) },
+            { Log.w("HomeViewModel", "Could not read the history", it) }
+        )
+
+    override fun onCleared() = history.dispose()
+
+    fun setFilter(filter: Filter) {
+        mutableState.value = current.copy(filter = filter, edition = current.edition + 1)
+    }
 
     /** Shows at once what was saved, and prepares the home screen again if it is old. */
     fun refreshIfOld() {
@@ -91,17 +116,27 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         store.addShown(ids)
     }
 
-    /** Removes the video and returns the position where it was. */
-    fun hide(video: Video): Int {
-        val position = current.videos.indexOfFirst { it.id == video.id }
-        changeVideos(current.videos.filter { it.id != video.id }) { store.hide(video) }
-        return position
+    /** Both return how to undo it. */
+    fun hide(video: Video): () -> Unit {
+        val before = current.videos
+        changeVideos(before.filter { it.id != video.id }) { store.hide(video) }
+        return { changeVideos(before) { store.showAgain(video) } }
     }
 
-    fun undoHide(video: Video, position: Int) {
-        val videos = current.videos.toMutableList()
-        videos.add(position.coerceIn(0, videos.size), video)
-        changeVideos(videos) { store.showAgain(video) }
+    fun block(video: Video): () -> Unit {
+        val before = current.videos
+        changeVideos(before.filter { it.channelKey != video.channelKey }) { store.block(video) }
+        return { changeVideos(before) { store.unblock(video.channelKey) } }
+    }
+
+    fun hideUnfinished(video: Video): () -> Unit {
+        val before = current.unfinished
+        fun change(unfinished: List<Unfinished>, change: () -> Unit) {
+            mutableState.value = current.copy(unfinished = unfinished)
+            viewModelScope.launch(Dispatchers.IO) { change() }
+        }
+        change(before.filter { it.video.id != video.id }) { store.hideUnfinished(video) }
+        return { change(before) { store.showAgain(video) } }
     }
 
     private fun changeVideos(videos: List<Video>, change: () -> Unit) {

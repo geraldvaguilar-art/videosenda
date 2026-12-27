@@ -37,3 +37,4 @@ node_modules/
 *.jks
 watch-history.json
 capturas/
+np.db*

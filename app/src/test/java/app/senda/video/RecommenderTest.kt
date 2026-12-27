@@ -30,8 +30,9 @@ class RecommenderTest {
         watched: Set<String> = emptySet(),
         hidden: Map<String, String> = emptyMap(),
         shown: Map<String, Int> = emptyMap(),
+        blocked: Map<String, String> = emptyMap(),
         limit: Int = 60
-    ) = recommender.choose(candidates, tastes, watched, hidden, shown, limit)
+    ) = recommender.choose(candidates, tastes, watched, hidden, shown, blocked, limit)
 
     @Test
     fun recentWatchesCountMore() {
@@ -71,6 +72,30 @@ class RecommenderTest {
         val videos = listOf("a", "b", "c").mapIndexed { i, it -> video(it, "c$i", Reason.FREQUENT) }
         val result = choose(listOf(videos), watched = setOf(videos[0].id), hidden = mapOf(videos[1].id to "x"))
         assertEquals(listOf("c"), result.map { it.title })
+    }
+
+    @Test
+    fun blockedChannelNeverAppears() {
+        val videos = listOf(
+            video("1", "a", Reason.FREQUENT),
+            video("2", "a", Reason.RELATED, url = "https://www.youtube.com/@a"),
+            video("3", "b", Reason.RELATED)
+        )
+        assertEquals(listOf("b"), choose(listOf(videos), blocked = mapOf(channelKey(url("a"), "a") to "a")).map { it.channelName })
+    }
+
+    @Test
+    fun filters() {
+        val videos = listOf(
+            video("1", "a", Reason.FREQUENT, 1).copy(duration = 300),
+            video("2", "a", Reason.FREQUENT, 30).copy(duration = 300),
+            video("3", "b", Reason.FREQUENT, 2).copy(duration = 5000)
+        )
+        assertEquals(listOf("1", "2", "3"), Filter.ALL.apply(videos, now).map { it.title })
+        assertEquals(listOf("1", "3"), Filter.NEW.apply(videos, now).map { it.title })
+        assertEquals(listOf("1", "2"), Filter.SHORT.apply(videos, now).map { it.title })
+        assertEquals(listOf("3"), Filter.LONG.apply(videos, now).map { it.title })
+        assertEquals(listOf("1", "3", "2"), separateChannels(videos).map { it.title })
     }
 
     @Test

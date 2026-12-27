@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import org.schabi.newpipe.BaseFragment
@@ -48,10 +49,20 @@ class HomeFragment :
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
         val binding = binding ?: return
+        val header = HomeHeaderAdapter(
+            onFilter = viewModel::setFilter,
+            onOpen = ::onOpen,
+            onMenu = ::onUnfinishedMenu
+        )
         val adapter = HomeAdapter(this)
+        val loading = LoadingAdapter()
         val columns = (resources.configuration.screenWidthDp / COLUMN_DP).coerceAtLeast(1)
-        binding.videos.layoutManager = GridLayoutManager(requireContext(), columns)
-        binding.videos.adapter = adapter
+        binding.videos.layoutManager = GridLayoutManager(requireContext(), columns).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) = if (position < header.itemCount) columns else 1
+            }
+        }
+        binding.videos.adapter = ConcatAdapter(header, adapter, loading)
         binding.refresh.setOnRefreshListener { viewModel.refresh() }
         binding.importHistory.setOnClickListener { importer.start() }
         errorPanel = ErrorPanelHelper(this, rootView) { viewModel.refresh() }
@@ -59,16 +70,25 @@ class HomeFragment :
 
         viewModel.state.observe(viewLifecycleOwner) { state ->
             val empty = state.videos.isEmpty()
-            adapter.submitList(state.videos) {
+            val videos = state.filter.apply(state.videos, System.currentTimeMillis())
+            header.update(state.unfinished, state.filter, !empty)
+            loading.setLoading(empty && state.loading)
+            adapter.submitList(videos) {
                 if (state.edition != edition) {
                     edition = state.edition
                     this.binding?.videos?.scrollToPosition(0)
                 }
             }
-            binding.refresh.isRefreshing = state.loading
-            binding.empty.isVisible = empty && !state.loading && state.error == null
-            binding.emptyText.setText(if (state.hasTastes) R.string.para_ti_no_videos else R.string.para_ti_empty)
-            binding.importHistory.isVisible = !state.hasTastes
+            binding.refresh.isRefreshing = state.loading && !empty
+            binding.empty.isVisible = videos.isEmpty() && !state.loading && state.error == null
+            binding.emptyText.setText(
+                when {
+                    !empty -> R.string.para_ti_filter_empty
+                    state.hasTastes -> R.string.para_ti_no_videos
+                    else -> R.string.para_ti_empty
+                }
+            )
+            binding.importHistory.isVisible = empty && !state.hasTastes
             showError(state.error, empty)
         }
     }
@@ -98,6 +118,19 @@ class HomeFragment :
         super.onDestroyView()
     }
 
+    /** When its button in the bar is pressed again: go to the top, or look for others if already there. */
+    fun onReselected() {
+        val list = binding?.videos ?: return
+        if (!list.canScrollVertically(-1)) {
+            viewModel.refresh()
+            return
+        }
+        // From far away it would take too long to go through all of them
+        val manager = list.layoutManager as GridLayoutManager
+        if (manager.findFirstVisibleItemPosition() > NEAR_THE_TOP) list.scrollToPosition(NEAR_THE_TOP)
+        list.smoothScrollToPosition(0)
+    }
+
     override fun onOpen(video: Video) {
         NavigationHelper.openVideoDetailFragment(requireContext(), fm, YOUTUBE_ID, video.url, video.title, null, false)
     }
@@ -108,24 +141,41 @@ class HomeFragment :
 
     override fun onSeen(video: Video) = viewModel.onSeen(video)
 
-    override fun onMenu(video: Video) {
+    override fun onMenu(video: Video) = showMenu(
+        video,
+        StreamDialogEntry(R.string.not_interested) { _, _ ->
+            showUndo(getString(R.string.not_interested_done), viewModel.hide(video))
+        },
+        StreamDialogEntry(R.string.block_channel) { _, _ ->
+            showUndo(getString(R.string.block_channel_done, video.channelName), viewModel.block(video))
+        }
+    )
+
+    private fun onUnfinishedMenu(video: Video) = showMenu(
+        video,
+        StreamDialogEntry(R.string.unfinished_remove) { _, _ ->
+            showUndo(getString(R.string.unfinished_removed), viewModel.hideUnfinished(video))
+        }
+    )
+
+    private fun showMenu(video: Video, vararg entries: StreamDialogEntry) {
         InfoItemDialog.Builder(requireActivity(), requireContext(), this, video.toStreamInfoItem(), false)
-            .addEntry(StreamDialogEntry(R.string.not_interested) { _, _ -> hide(video) })
+            .apply { entries.forEach { addEntry(it) } }
             .addDefaultBeginningEntries()
             .addDefaultEndEntries()
             .create()
             .show()
     }
 
-    private fun hide(video: Video) {
-        val position = viewModel.hide(video)
+    private fun showUndo(message: String, undo: () -> Unit) {
         val view = view ?: return
-        Snackbar.make(view, R.string.not_interested_done, UNDO_MILLIS)
-            .setAction(R.string.undo) { viewModel.undoHide(video, position) }
+        Snackbar.make(view, message, UNDO_MILLIS)
+            .setAction(R.string.undo) { undo() }
             .show()
     }
 
     private companion object {
+        const val NEAR_THE_TOP = 8
         const val UNDO_MILLIS = 7000
 
         /** Two videos side by side need a tablet or the phone on its side. */

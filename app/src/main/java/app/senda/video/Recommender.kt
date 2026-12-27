@@ -80,6 +80,7 @@ class Recommender(private val now: Long, private val random: Random = Random.Def
     /**
      * @param candidates the videos found, in the order in which YouTube gave them for each source
      * @param hidden the videos that are not interesting, with their channel
+     * @param blocked the channels that must not appear, with their name
      * @param shown how many times each video was already shown without being opened
      */
     fun choose(
@@ -88,7 +89,8 @@ class Recommender(private val now: Long, private val random: Random = Random.Def
         watchedIds: Set<String>,
         hidden: Map<String, String>,
         shown: Map<String, Int>,
-        limit: Int = 60
+        blocked: Map<String, String> = emptyMap(),
+        limit: Int = 150
     ): List<Video> {
         val tasteByKey = tastes.associateBy { it.key }
         // YouTube sometimes gives the address with the channel's name instead of its id
@@ -103,6 +105,7 @@ class Recommender(private val now: Long, private val random: Random = Random.Def
             source.forEachIndexed { index, original ->
                 val id = original.id
                 if (id in watchedIds || id in hidden) return@forEachIndexed
+                if (original.channelKey in blocked || original.channelName in blocked.values) return@forEachIndexed
                 val video = if (original.channelKey in tasteByKey) {
                     original
                 } else {
@@ -171,7 +174,7 @@ class Recommender(private val now: Long, private val random: Random = Random.Def
         private const val FORGOTTEN_DAYS = 30
         private const val FRESH_DAYS = 10.0
         private const val MIN_RECENT = 0.05
-        private const val MAX_PER_CHANNEL = 5
+        private const val MAX_PER_CHANNEL = 8
 
         /** Half from frequent channels, a third related and the rest forgotten. */
         private val PATTERN = listOf(

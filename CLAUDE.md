@@ -55,11 +55,10 @@ Todo está en `app/src/main/java/app/senda/video/`:
 
 - `HomeLoader` junta historial y suscripciones, y pide los videos a YouTube, tres a la vez para que no nos bloquee.
 - `Recommender` elige. Es solo cálculo y tiene pruebas: la mitad de canales frecuentes, un tercio relacionados y el resto olvidados, sin repetir canal seguido.
-- `HomeStore` guarda en `videosenda.db`, aparte de la base de datos de NewPipe: historial importado, «No me interesa», lo mostrado y la última portada.
+- `HomeStore` guarda en `videosenda.db`, aparte de la base de datos de NewPipe: historial importado, «No me interesa», canales quitados, lo mostrado y la última portada.
 - `Takeout` lee el historial de Google (JSON o ZIP) y `HistoryImporter` deja elegir el archivo.
 - `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
 
 ## Pendiente
 
 1. Probar la 0.2.0 en el teléfono del dueño: videos relacionados, segundo plano, ventana flotante e importar los datos de NewPipe y su historial.
-2. Si acepta: elegir también que no salga un canal entero.

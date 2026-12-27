@@ -10,7 +10,6 @@ import static com.google.android.material.tabs.TabLayout.INDICATOR_GRAVITY_TOP;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -33,6 +32,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.google.android.material.tabs.TabLayout;
 
+import app.senda.video.HomeFragment;
 import app.senda.video.HomeSetup;
 import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.R;
@@ -245,6 +245,8 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         tabLayout.setSelectedTabIndicatorGravity(
                 bottom ? INDICATOR_GRAVITY_TOP : INDICATOR_GRAVITY_BOTTOM);
 
+        tabParams.height = bottom ? getResources().getDimensionPixelSize(R.dimen.bottom_bar_height)
+                : RelativeLayout.LayoutParams.WRAP_CONTENT;
         tabLayout.setLayoutParams(tabParams);
         viewPager.setLayoutParams(pagerParams);
 
@@ -255,7 +257,7 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
 
         @ColorInt final int iconColor = bottom
                 ? ThemeHelper.resolveColorFromAttr(requireContext(), android.R.attr.colorAccent)
-                : Color.WHITE;
+                : ThemeHelper.resolveColorFromAttr(requireContext(), R.attr.toolbar_icon_color);
         tabLayout.setTabRippleColor(ColorStateList.valueOf(iconColor).withAlpha(32));
         if (bottom) {
             final ColorStateList colors = HomeSetup.getBottomBarColors(iconColor);
@@ -287,6 +289,11 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             Log.d(TAG, "onTabReselected() called with: tab = [" + tab + "]");
         }
         updateTitleForTab(tab.getPosition());
+        for (final Fragment fragment : getChildFragmentManager().getFragments()) {
+            if (fragment instanceof HomeFragment && fragment.isResumed()) {
+                ((HomeFragment) fragment).onReselected();
+            }
+        }
     }
 
     public static final class SelectedTabsPagerAdapter

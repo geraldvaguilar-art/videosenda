@@ -81,4 +81,11 @@
 
     </PreferenceCategory>
 
+    <app.senda.video.BlockedChannelsPreference
+        android:key="@string/blocked_channels_key"
+        android:summary="@string/blocked_channels_summary"
+        android:title="@string/blocked_channels"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
 </PreferenceScreen>

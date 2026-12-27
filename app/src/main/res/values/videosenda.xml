@@ -10,6 +10,21 @@
     <string name="para_ti_not_updated">Could not look for new videos</string>
     <string name="not_interested">Not interested</string>
     <string name="not_interested_done">You will see less like this</string>
+    <string name="block_channel">Do not recommend this channel</string>
+    <string name="block_channel_done">%s will not appear here again</string>
+    <string name="blocked_channels_key" translatable="false">blocked_channels</string>
+    <string name="blocked_channels">Channels that are not recommended</string>
+    <string name="blocked_channels_summary">See those you removed from the home screen and recommend them again</string>
+    <string name="blocked_channels_none">You have not removed any channel</string>
+    <string name="blocked_channels_restore">Recommend again</string>
+    <string name="unfinished">Continue watching</string>
+    <string name="unfinished_remove">Remove from «Continue watching»</string>
+    <string name="unfinished_removed">Removed from «Continue watching»</string>
+    <string name="filter_all">All</string>
+    <string name="filter_new">New</string>
+    <string name="filter_short">Under 10 min</string>
+    <string name="filter_long">Over 20 min</string>
+    <string name="para_ti_filter_empty">There are no videos like that right now</string>
     <string name="import_youtube_history">Import YouTube history</string>
     <string name="import_youtube_history_summary">From a Google Takeout file, to choose the videos on the home screen</string>
     <string name="import_youtube_history_help">1. Go to takeout.google.com and select only YouTube.\n2. In «Multiple formats», change the history from HTML to JSON.\n3. Download the file and choose it here. Both the ZIP and watch-history.json work.\n\nThe history is only used on this phone.</string>
@@ -22,6 +37,23 @@
         <item quantity="one">%d video added</item>
         <item quantity="other">%d videos added</item>
     </plurals>
+
+    <dimen name="bottom_bar_height">56dp</dimen>
+    <color name="progress_red">#F00</color>
+
+    <style name="FilterButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:background">@drawable/filter_button</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">@color/filter_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
 
     <style name="BottomBarText" parent="TextAppearance.AppCompat.Caption">
         <item name="android:textSize">11sp</item>

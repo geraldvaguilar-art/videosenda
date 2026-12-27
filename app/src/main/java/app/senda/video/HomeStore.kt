@@ -26,6 +26,7 @@ class HomeStore private constructor(context: Context) : SQLiteOpenHelper(context
                 "channel_name TEXT, PRIMARY KEY (video_id, time)) WITHOUT ROWID"
         )
         db.execSQL("CREATE TABLE hidden (id TEXT PRIMARY KEY, channel TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE blocked (channel TEXT PRIMARY KEY, name TEXT NOT NULL)")
         db.execSQL("CREATE TABLE shown (id TEXT PRIMARY KEY, times INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE avatars (channel TEXT PRIMARY KEY, url TEXT NOT NULL)")
         // source is "home" for the home screen, or the id of the video these are related to
@@ -69,16 +70,31 @@ class HomeStore private constructor(context: Context) : SQLiteOpenHelper(context
         .map { it.getString(0) to it.getString(1) }
         .toMap()
 
-    fun hide(video: Video) {
-        val values = ContentValues().apply {
-            put("id", video.id)
-            put("channel", video.channelKey)
-        }
-        writableDatabase.insertWithOnConflict("hidden", null, values, SQLiteDatabase.CONFLICT_IGNORE)
-    }
+    fun hide(video: Video) = hide(video.id, video.channelKey)
+
+    /** Without the channel, because having left a video halfway says nothing bad about it. */
+    fun hideUnfinished(video: Video) = hide(video.id, "")
+
+    private fun hide(id: String, channel: String) = writableDatabase
+        .execSQL("INSERT OR REPLACE INTO hidden VALUES (?, ?)", arrayOf(id, channel))
 
     fun showAgain(video: Video) {
         writableDatabase.delete("hidden", "id = ?", arrayOf(video.id))
+    }
+
+    // Channels that must not be recommended
+
+    /** The key of each channel, with its name. */
+    fun blocked(): Map<String, String> = readableDatabase
+        .rawQuery("SELECT channel, name FROM blocked ORDER BY name COLLATE NOCASE", null)
+        .map { it.getString(0) to it.getString(1) }
+        .toMap()
+
+    fun block(video: Video) = writableDatabase
+        .execSQL("INSERT OR REPLACE INTO blocked VALUES (?, ?)", arrayOf(video.channelKey, video.channelName))
+
+    fun unblock(channel: String) {
+        writableDatabase.delete("blocked", "channel = ?", arrayOf(channel))
     }
 
     // Shown but not opened

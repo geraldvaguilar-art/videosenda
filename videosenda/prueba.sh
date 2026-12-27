@@ -77,17 +77,57 @@ tocar "Deshacer" 2
 [ -n "$PRIMERO" ] && [ "$QUEDA" != "$PRIMERO" ]; check $? "el video se quita"
 [ -n "$PRIMERO" ] && [ "$(titulo)" = "$PRIMERO" ]; check $? "deshacer lo devuelve"
 
+adb shell input swipe 540 700 540 700 1200; sleep 3
+tocar "No recomendar este canal" 2; check $? "no recomendar un canal"
+foto 6-canal-quitado
+
+for t in "Nuevos" "Menos de 10 min" "Más de 20 min"; do
+  tocar "$t" 2; check $? "filtro $t"; foto "6b-$t"
+done
+tocar "Todo" 2
+
 for i in 1 2 3; do adb shell input swipe 540 1800 540 500 300; sleep 3; foto "7-abajo-$i"; done
-for i in 1 2 3 4 5; do adb shell input swipe 540 600 540 1900 200; sleep 1; done
-sleep 1
+tocar "Para ti" 4
+hay "Nuevos"; check $? "tocar «Para ti» otra vez sube al inicio"
+PRIMERO=$(titulo)
+tocar "Para ti" 1
 foto 8-actualizando
 sleep 40
 foto 9-actualizada
-[ -n "$(titulo)" ]; check $? "sigue habiendo videos al actualizar"
+[ -n "$(titulo)" ] && [ "$(titulo)" != "$PRIMERO" ]; check $? "tocarlo ya arriba trae otros videos"
 
 for t in Suscripciones Listas Historial; do tocar "$t" 4; check $? "abre $t"; foto "a-$t"; done
 tocar "Para ti" 3
+
+# Un video a medias
+adb root >/dev/null; sleep 3
+adb shell am force-stop "$PKG"
+DB=/data/data/$PKG/databases
+NOMBRE=$(adb shell ls $DB | tr -d '\r' | grep -E '\.db$' | grep -v videosenda | head -1)
+echo "Base de datos: $NOMBRE"
+for x in "" -wal -shm; do adb pull "$DB/$NOMBRE$x" "np.db$x" >/dev/null 2>&1; done
+python3 videosenda/a_medias.py np.db && adb push np.db "$DB/$NOMBRE" >/dev/null
+adb shell rm -f "$DB/$NOMBRE-wal" "$DB/$NOMBRE-shm"
+adb shell "chown \$(stat -c %u:%g $DB) $DB/$NOMBRE; restorecon $DB/$NOMBRE"
+abrir 10
+foto a-seguir-viendo
+hay "Seguir viendo" && hay "Big Buck Bunny 60fps 4K"; check $? "«Seguir viendo» muestra el video a medias"
+
+# Lo quitado se puede recuperar
+adb shell input tap 72 260; sleep 2
+tocar "Ajustes" 3
+tocar "Historial y caché" 3
+adb shell input swipe 540 1800 540 500 300; sleep 2
+tocar "Canales que no se recomiendan" 2; check $? "lista de canales quitados"
+foto a-canales-quitados
+adb shell input keyevent BACK; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 2
+
+tocar "Mostrar detalles del canal" 12; foto b-canal
+adb shell input keyevent BACK; sleep 2
 adb shell cmd uimode night no; sleep 6; foto b-claro
+tocar "Suscripciones" 3; foto b-claro-suscripciones; tocar "Para ti" 2
+tocar "Mostrar detalles del canal" 12; foto b-claro-canal
+adb shell input keyevent BACK; sleep 2
 adb shell cmd uimode night yes; sleep 6
 
 adb shell am force-stop "$PKG"

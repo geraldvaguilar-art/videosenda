@@ -13,6 +13,34 @@ import org.schabi.newpipe.util.image.PreferredImageQuality
 /** Why a video was chosen for the home screen. */
 enum class Reason { FREQUENT, RELATED, FORGOTTEN }
 
+/** The buttons above the videos. */
+enum class Filter(private val matches: (Video, Long) -> Boolean) {
+    ALL({ _, _ -> true }),
+    NEW({ video, now -> video.uploadTime != null && now - video.uploadTime < NEW_MILLIS }),
+    SHORT({ video, _ -> video.duration < 10 * 60 }),
+    LONG({ video, _ -> video.duration > 20 * 60 });
+
+    fun apply(videos: List<Video>, now: Long): List<Video> = if (this == ALL) {
+        videos
+    } else {
+        separateChannels(videos.filter { matches(it, now) })
+    }
+}
+
+/** A video that was left halfway. */
+data class Unfinished(val video: Video, val percent: Int)
+
+/** Keeps the order as much as possible, but without two videos in a row from the same channel. */
+fun separateChannels(videos: List<Video>): List<Video> {
+    val rest = videos.toMutableList()
+    val result = ArrayList<Video>(videos.size)
+    while (rest.isNotEmpty()) {
+        val index = rest.indexOfFirst { it.channelKey != result.lastOrNull()?.channelKey }
+        result.add(rest.removeAt(index.coerceAtLeast(0)))
+    }
+    return result
+}
+
 /** One time a video was watched, here or in the imported YouTube history. */
 data class Watch(
     val videoId: String,
@@ -76,6 +104,7 @@ data class Video(
 }
 
 const val YOUTUBE_ID = 0
+private const val NEW_MILLIS = 7 * 24 * 60 * 60 * 1000L
 private const val SHORT_SECONDS = 60
 private val VIDEO_ID = Regex("""(?:[?&]v=|youtu\.be/|/shorts/|/live/|/embed/)([\w-]{11})""")
 

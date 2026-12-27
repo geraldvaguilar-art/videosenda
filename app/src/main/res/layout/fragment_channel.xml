@@ -11,6 +11,7 @@
         android:id="@+id/app_bar_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="?attr/toolbar_color"
         android:theme="@style/ToolbarTheme"
         app:elevation="0dp">
 
@@ -148,10 +149,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/toolbar_color"
             app:tabGravity="fill"
-            app:tabIndicatorColor="@color/white"
+            app:tabIndicatorColor="?attr/toolbar_icon_color"
             app:tabMode="scrollable"
-            app:tabRippleColor="@color/white"
-            app:tabTextColor="@color/white" />
+            app:tabRippleColor="?attr/toolbar_icon_color"
+            app:tabTextColor="?attr/toolbar_icon_color" />
 
         <androidx.viewpager.widget.ViewPager
             android:id="@+id/view_pager"

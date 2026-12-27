@@ -14,6 +14,7 @@
     <attr name="windowBackground" format="color" />
     <attr name="colorPrimary" format="color" />
     <attr name="toolbar_color" format="color" />
+    <attr name="toolbar_icon_color" format="color" />
     <attr name="toolbarSearchColor" format="reference|color" />
 
     <attr name="card_item_background_color" format="color" />

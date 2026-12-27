@@ -10,6 +10,8 @@ import android.util.Log
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import org.schabi.newpipe.NewPipeDatabase
+import org.schabi.newpipe.database.stream.StreamStatisticsEntry
+import org.schabi.newpipe.database.stream.model.StreamStateEntity
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
@@ -31,8 +33,10 @@ class HomeLoader(context: Context) {
         val watches = watchesHere() + store.importedHistory()
 
         val recommender = Recommender(System.currentTimeMillis())
-        val tastes = recommender.tastes(watches, subscriptions)
-        if (tastes.isEmpty()) return Result(emptyList(), false)
+        val allTastes = recommender.tastes(watches, subscriptions)
+        if (allTastes.isEmpty()) return Result(emptyList(), false)
+        val blocked = store.blocked()
+        val tastes = allTastes.filter { it.key !in blocked }
 
         val frequent = recommender.frequentChannels(tastes)
         val forgotten = recommender.forgottenChannels(tastes).filter { it !in frequent }
@@ -54,7 +58,8 @@ class HomeLoader(context: Context) {
             tastes = tastes,
             watchedIds = watches.mapTo(HashSet()) { it.videoId },
             hidden = store.hidden(),
-            shown = store.shown()
+            shown = store.shown(),
+            blocked = blocked
         )
         val videos = withAvatars(chosen, subscriptions)
 
@@ -151,6 +156,8 @@ class HomeLoader(context: Context) {
 
     companion object {
         private const val TAG = "HomeLoader"
+        private const val MAX_UNFINISHED = 12
+        private const val UNFINISHED_MILLIS = 30 * 24 * 60 * 60 * 1000L
         private const val PARALLEL_REQUESTS = 3
         private const val MAX_RELATED_REQUESTS = 3
 
@@ -162,6 +169,26 @@ class HomeLoader(context: Context) {
             if (videos.isNotEmpty()) videoId(info.url)?.let { store.saveRelated(it, videos) }
             return videos
         }
+
+        /** The videos that were left halfway lately, the last one first. */
+        fun unfinished(history: List<StreamStatisticsEntry>, hidden: Set<String>, now: Long): List<Unfinished> = history
+            .filter {
+                val stream = it.streamEntity
+                stream.serviceId == YOUTUBE_ID && stream.duration > 0 && it.progressMillis > 0 &&
+                    now - it.latestAccessDate.toInstant().toEpochMilli() < UNFINISHED_MILLIS &&
+                    !StreamStateEntity(it.streamId, it.progressMillis).isFinished(stream.duration)
+            }
+            .sortedByDescending { it.latestAccessDate }
+            .map {
+                val stream = it.streamEntity
+                val video = Video(
+                    stream.url, stream.title, stream.uploader, stream.uploaderUrl, stream.thumbnailUrl,
+                    stream.duration, stream.viewCount ?: -1, null, null, null
+                )
+                Unfinished(video, (it.progressMillis / 10 / stream.duration).toInt().coerceIn(1, 100))
+            }
+            .filter { it.video.id !in hidden }
+            .take(MAX_UNFINISHED)
 
         /** Called when a video is opened: its related ones were loaded anyway. It must never fail. */
         @JvmStatic

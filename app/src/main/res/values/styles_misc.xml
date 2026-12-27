@@ -16,6 +16,7 @@
         <item name="colorAccent">@color/light_settings_accent_color</item>
 
         <item name="actionColor">@color/white</item>
+        <item name="toolbar_icon_color">@color/white</item>
         <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
 
         <item name="android:windowBackground">@color/light_background_color</item>
@@ -30,6 +31,7 @@
         <item name="colorAccent">@color/dark_settings_accent_color</item>
 
         <item name="actionColor">@color/white</item>
+        <item name="toolbar_icon_color">@color/white</item>
         <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
 
         <item name="android:windowBackground">@color/dark_background_color</item>
@@ -70,10 +72,10 @@
 
     <style name="ToolbarTheme" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
         <item name="popupTheme">@style/ToolbarPopupTheme</item>
-        <item name="android:textColorPrimary">?attr/actionColor</item>
-        <item name="android:textColorSecondary">?attr/actionColor</item>
-        <item name="tint">?attr/actionColor</item>
-        <item name="iconTint">?attr/actionColor</item>
+        <item name="android:textColorPrimary">?attr/toolbar_icon_color</item>
+        <item name="android:textColorSecondary">?attr/toolbar_icon_color</item>
+        <item name="tint">?attr/toolbar_icon_color</item>
+        <item name="iconTint">?attr/toolbar_icon_color</item>
     </style>
     <style name="ToolbarPopupTheme" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
         <item name="tint">@color/contrastColor</item>

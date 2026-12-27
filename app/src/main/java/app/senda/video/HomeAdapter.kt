@@ -74,23 +74,25 @@ class HomeAdapter(private val listener: Listener) : ListAdapter<Video, HomeAdapt
         currentList.getOrNull(holder.bindingAdapterPosition)?.let(listener::onSeen)
     }
 
-    /**
-     * The pictures in YouTube's lists are small for the whole width of the screen, so the big one
-     * is used, unless low quality was chosen in the settings. Some old videos do not have it.
-     */
-    private fun loadThumbnail(view: ImageView, video: Video) {
-        val context = view.context
-        val quality = PreferenceManager.getDefaultSharedPreferences(context)
-            .getString(context.getString(R.string.image_quality_key), null)
-        val low = quality == context.getString(R.string.image_quality_low_key)
-        if (!ImageStrategy.shouldLoadImages() || low) {
-            CoilHelper.loadThumbnail(view, video.thumbnail)
-            return
-        }
-        view.load("https://i.ytimg.com/vi/${video.id}/hq720.jpg") {
-            placeholder(R.drawable.placeholder_thumbnail_video)
-            error(R.drawable.placeholder_thumbnail_video)
-            listener(onError = { _, _ -> CoilHelper.loadThumbnail(view, video.thumbnail) })
+    companion object {
+        /**
+         * The pictures in YouTube's lists are small for the whole width of the screen, so the big one
+         * is used, unless low quality was chosen in the settings. Some old videos do not have it.
+         */
+        fun loadThumbnail(view: ImageView, video: Video) {
+            val context = view.context
+            val quality = PreferenceManager.getDefaultSharedPreferences(context)
+                .getString(context.getString(R.string.image_quality_key), null)
+            val low = quality == context.getString(R.string.image_quality_low_key)
+            if (!ImageStrategy.shouldLoadImages() || low) {
+                CoilHelper.loadThumbnail(view, video.thumbnail)
+                return
+            }
+            view.load("https://i.ytimg.com/vi/${video.id}/hq720.jpg") {
+                placeholder(R.drawable.placeholder_thumbnail_video)
+                error(R.drawable.placeholder_thumbnail_video)
+                listener(onError = { _, _ -> CoilHelper.loadThumbnail(view, video.thumbnail) })
+            }
         }
     }
 

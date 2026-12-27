@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <HorizontalScrollView
+        android:id="@+id/filters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <org.schabi.newpipe.views.NewPipeTextView
+                android:id="@+id/filter_all"
+                style="@style/FilterButton"
+                android:text="@string/filter_all" />
+
+            <org.schabi.newpipe.views.NewPipeTextView
+                android:id="@+id/filter_new"
+                style="@style/FilterButton"
+                android:text="@string/filter_new" />
+
+            <org.schabi.newpipe.views.NewPipeTextView
+                android:id="@+id/filter_short"
+                style="@style/FilterButton"
+                android:text="@string/filter_short" />
+
+            <org.schabi.newpipe.views.NewPipeTextView
+                android:id="@+id/filter_long"
+                style="@style/FilterButton"
+                android:text="@string/filter_long" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <org.schabi.newpipe.views.NewPipeTextView
+        android:id="@+id/unfinished_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginBottom="8dp"
+        android:text="@string/unfinished"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/unfinished"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:clipToPadding="false"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        tools:listitem="@layout/item_unfinished" />
+</LinearLayout>
