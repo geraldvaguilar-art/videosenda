@@ -191,7 +191,7 @@ public final class VideoDetailFragment
                     showDescription = sharedPreferences.getBoolean(key, true);
                     tabSettingsChanged = true;
                 } else if (getString(R.string.auto_queue_key).equals(key)) {
-                    Autoplay.onChanged(player);
+                    Autoplay.onChanged(this.player);
                 }
             };
 
