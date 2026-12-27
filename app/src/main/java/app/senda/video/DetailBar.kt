@@ -33,12 +33,12 @@ object DetailBar {
     fun update(bar: TabLayout, suggestions: Int) {
         for (i in 0 until bar.tabCount) {
             val tab = bar.getTabAt(i) ?: continue
-            // The views are reused, so the others must be made visible again
-            tab.view.isVisible = i != suggestions
             if (suggestions >= 0) {
                 tab.text = tab.contentDescription
                 tab.setIcon(R.drawable.detail_bar_icon)
             }
+            // At the end, because changing the text or the icon makes the button visible again
+            tab.view.isVisible = i != suggestions
         }
     }
 

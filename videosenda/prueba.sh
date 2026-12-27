@@ -53,6 +53,7 @@ terminar() {
   ! grep -A3 "FATAL EXCEPTION" capturas/registro.txt | grep -q "$PKG"; check $? "sin cierres"
   grep -A25 "FATAL EXCEPTION" capturas/registro.txt | head -60
   grep -E " (HomeLoader|HistoryImporter|PlaylistImporter|SubscriptionImport|FakeVideos|Player|PopupPlayerUi)" capturas/registro.txt | head -60
+  grep -E " E (Player|ExoPlayer|SubscriptionImport|VideoPlaybackResolver|ErrorUtil)|Caused by" capturas/registro.txt | tail -30
   # Las capturas también van al registro, reducidas, para poder verlas sin descargar nada
   python3 -m pip -q install pillow >/dev/null 2>&1
   for f in capturas/*.png; do
@@ -109,6 +110,10 @@ echo "Primer video: $PRIMERO"
 # Sin videos no hay nada más que probar
 [ -n "$PRIMERO" ] || terminar
 
+# Cada parte puede ir en su propio emulador, a la vez que las otras
+parte() { [ -z "${PARTE:-}" ] || [ "$PARTE" = "$1" ]; }
+
+if parte portada; then
 adb shell input swipe 540 700 540 700 1200; sleep 3
 foto 5-menu
 tocar "No me interesa" 2; check $? "al mantener pulsado sale «No me interesa»"
@@ -173,13 +178,25 @@ adb shell cmd uimode night yes; sleep 6
 adb shell am force-stop "$PKG"
 abrir 6
 [ -n "$(titulo)" ]; check $? "al volver a abrir, la portada sale enseguida"
+tocar "$(titulo)" 20
+foto c-video-portada
+pantalla | grep -q ':id/detail_'; check $? "abre un video desde la portada"
+adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=jNQXAC9IVRw" -p "$PKG"
+sleep 15
+foto d-enlace
+[ -n "$(adb shell pidof "$PKG")" ]; check $? "abre un enlace sin cerrarse"
+fi
 
+if parte video; then
+adb shell am force-stop "$PKG"; abrir 6
 # Un video que sí se puede reproducir, para ver la página completa y el emergente
+adb reverse tcp:8000 tcp:8000
 adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver"; sleep 3
 tocar "$(titulo)" 6
 foto c1-pregunta-emergente
 tocar "Sí, en ventana" 5; check $? "pregunta una vez por el emergente al salir"
 foto c2-sugeridos
+! hay "Transmisiones relacionadas"; check $? "la barra solo tiene comentarios y descripción"
 tiene autoplay_switch; check $? "al abrir un video salen los sugeridos"
 suena; check $? "el video se reproduce"
 VISTO=$(detalle)
@@ -203,10 +220,11 @@ for _ in $(seq 1 40); do [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && 
 echo "Primero: $VISTO. Después: $(detalle)"
 [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && suena; check $? "al terminar empieza el siguiente"
 foto c9-siguiente
-adb shell am force-stop "$PKG"
+fi
 
+if parte listas; then
+adb shell am force-stop "$PKG"; abrir 6
 # Listas y suscripciones desde el mismo ZIP
-abrir 6
 adb shell input tap 72 260; sleep 2
 tocar "Ajustes" 3
 tocar "Respaldar y restaurar" 3; foto e1-respaldar
@@ -225,16 +243,8 @@ tocar "Más opciones" 2 || tocar "More options" 2
 tocar "Importar desde" 2; tocar "YouTube" 4; foto e6-importar-suscripciones
 tocar "Importar archivo" 5; elegir "takeout-prueba.zip" 3; foto e7-confirmar
 tocar "Aceptar" 2 || tocar "OK" 2
-sleep 25; foto e8-suscripciones
+sleep 25; foto e8a
+adb shell input keyevent BACK; sleep 3; foto e8-suscripciones
 hay "NASA" && hay "Blender"; check $? "importa las suscripciones del ZIP"
-
-adb shell am force-stop "$PKG"
-abrir 6
-tocar "$(titulo)" 20
-foto c-video-portada
-pantalla | grep -q ':id/detail_'; check $? "abre un video desde la portada"
-adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=jNQXAC9IVRw" -p "$PKG"
-sleep 15
-foto d-enlace
-[ -n "$(adb shell pidof "$PKG")" ]; check $? "abre un enlace sin cerrarse"
+fi
 terminar
