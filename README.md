@@ -2,7 +2,7 @@
 
 App de código abierto para ver videos en Android, basada en [NewPipe](https://github.com/TeamNewPipe/NewPipe). El objetivo es agregarle una portada con videos elegidos según lo que ves, calculada en tu propio teléfono y sin vincular ninguna cuenta.
 
-**Está en desarrollo.** La portada todavía no existe y no hay ninguna versión publicada.
+**Está en desarrollo.** La portada llegará en la 0.2.0. Las versiones publicadas están en [Releases](https://github.com/geraldvaguilar-art/VideoSenda/releases).
 
 ## En qué se diferencia de NewPipe
 
