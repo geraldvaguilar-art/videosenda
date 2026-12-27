@@ -205,6 +205,7 @@ adb shell input swipe 540 1700 540 1000 400; sleep 3; foto c3-sugeridos-abajo
 adb shell input swipe 540 1000 540 1700 400; sleep 2
 tocar "Comentarios" 10; foto c4-comentarios
 ! tiene autoplay_switch; check $? "la barra abre los comentarios"
+! hay "Transmisiones relacionadas"; check $? "con los comentarios abiertos no sale otro botón"
 tocar "Comentarios" 3; tiene autoplay_switch; check $? "tocarla otra vez los cierra"
 tocar "Descripción" 3; foto c5-descripcion
 adb shell input keyevent BACK; sleep 3
