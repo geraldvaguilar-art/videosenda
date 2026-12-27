@@ -27,7 +27,7 @@ for nodo in re.findall(r"<node [^>]*>", xml):
 hay() { [ -n "$(centro "$1")" ]; }
 # A veces se cuelga el lanzador del emulador y su aviso tapa la app
 despejar() {
-  local punto; punto=$(centro Wait)
+  local punto; punto=$(centro "Close app")
   # shellcheck disable=SC2086
   [ -z "$punto" ] || { echo "Aviso del emulador"; adb shell input tap $punto; sleep 3; }
 }
@@ -72,6 +72,9 @@ terminar() {
 }
 
 adb shell settings put global window_animation_scale 0
+# Sin avisos de otras apps colgadas; los cierres de la nuestra se buscan en el registro
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
 python3 videosenda/takeout_prueba.py takeout-prueba.zip

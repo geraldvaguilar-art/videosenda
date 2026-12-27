@@ -4,6 +4,10 @@ on:
   push:
     branches: [prueba]
   workflow_dispatch:
+    inputs:
+      parte:
+        description: "Repetir solo una parte: portada, video, corte o listas"
+        default: portada
 
 permissions:
   contents: read
@@ -15,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [portada, video, corte, listas]
+        parte: ${{ fromJSON(inputs.parte && format('["{0}"]', inputs.parte) || '["portada", "video", "corte", "listas"]') }}
     env:
       PARTE: ${{ matrix.parte }}
     steps:
