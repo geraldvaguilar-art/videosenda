@@ -32,7 +32,7 @@ class FakeVideosReceiver : BroadcastReceiver() {
             info.uploaderName = video.channelName
             info.uploaderUrl = video.channelUrl
             info.thumbnails = video.toStreamInfoItem().thumbnails
-            info.description = Description("Descripción de prueba", Description.PLAIN_TEXT)
+            info.description = Description("Descripción de prueba", Description.Type.PLAIN_TEXT)
             info.relatedItems = videos.filter { it != video }.map<Video, InfoItem> { it.toStreamInfoItem() }
             info.videoStreams = listOf(
                 VideoStream.Builder()
