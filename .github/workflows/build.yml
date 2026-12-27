@@ -57,6 +57,15 @@ jobs:
         if: always()
         run: rm -f app/keystore.jks
 
+      # Public fingerprint of the signing certificate. It must never change.
+      - name: Comprobar la firma
+        if: env.HAS_KEYSTORE == 'true'
+        run: |
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs app/build/outputs/apk/release/*.apk | tee firma.txt
+          grep -qi 4de2ee7bfbe122db8471b2e91669094902cd75c495613abbf63f9df7aaaf759f firma.txt
+          sha256sum app/build/outputs/apk/release/*.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: videosenda
