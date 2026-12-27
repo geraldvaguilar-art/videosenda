@@ -63,6 +63,7 @@ import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 
+import app.senda.video.Autoplay;
 import app.senda.video.DetailBar;
 import app.senda.video.PopupSetup;
 import app.senda.video.SuggestionsFragment;
@@ -189,6 +190,8 @@ public final class VideoDetailFragment
                 } else if (getString(R.string.show_description_key).equals(key)) {
                     showDescription = sharedPreferences.getBoolean(key, true);
                     tabSettingsChanged = true;
+                } else if (getString(R.string.auto_queue_key).equals(key)) {
+                    Autoplay.onChanged(player);
                 }
             };
 

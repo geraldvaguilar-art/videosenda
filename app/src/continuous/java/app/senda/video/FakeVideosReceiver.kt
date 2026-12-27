@@ -27,7 +27,7 @@ class FakeVideosReceiver : BroadcastReceiver() {
         val videos = HomeStore.get(context).home().take(20)
         videos.forEach { video ->
             val info = StreamInfo(YOUTUBE_ID, video.url, video.url, StreamType.VIDEO_STREAM, video.id, video.title, 0)
-            info.duration = 120
+            info.duration = 180
             info.viewCount = video.views
             info.uploaderName = video.channelName
             info.uploaderUrl = video.channelUrl

@@ -173,10 +173,10 @@
             app:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="@string/auto_queue_key"
-            android:summary="@string/auto_queue_summary"
-            android:title="@string/auto_queue_title"
+            android:summary="@string/autoplay_next_summary"
+            android:title="@string/autoplay_next"
             app:singleLineTitle="false"
             app:iconSpaceReserved="false" />
 

@@ -97,6 +97,7 @@ class SuggestionsFragment :
             val switch = holder.binding.autoplaySwitch
             val prefs = PreferenceManager.getDefaultSharedPreferences(switch.context)
             val key = switch.context.getString(R.string.auto_queue_key)
+            switch.setText(R.string.autoplay_next)
             switch.setOnCheckedChangeListener(null)
             switch.isChecked = prefs.getBoolean(key, false)
             switch.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }

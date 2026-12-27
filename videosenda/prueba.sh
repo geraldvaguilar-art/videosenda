@@ -44,6 +44,7 @@ elegir() {
 }
 tiene() { pantalla | grep -q ":id/$1\""; }
 suena() { adb shell dumpsys media_session | grep -A12 "$PKG" | grep -qE 'state=(PLAYING|3)|state=PlaybackState \{state=(PLAYING|3)'; }
+detalle() { pantalla | grep -oP 'text="[^"]*" resource-id="[^"]*:id/detail_video_title_view"' | head -1 | cut -d'"' -f2; }
 # El título del primer video de la portada
 titulo() { pantalla | grep -oP 'text="[^"]*" resource-id="[^"]*:id/title"' | head -1 | cut -d'"' -f2; }
 
@@ -65,7 +66,7 @@ adb shell settings put global window_animation_scale 0
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
 python3 videosenda/takeout_prueba.py takeout-prueba.zip
-ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=24 -f lavfi -i sine=frequency=300 -t 120 \
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=24 -f lavfi -i sine=frequency=300 -t 180 \
   -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart video.mp4
 python3 videosenda/servidor_prueba.py video.mp4 >/dev/null 2>&1 &
 # Recién arrancado, el emulador todavía no deja escribir en el almacenamiento
@@ -181,6 +182,7 @@ tocar "Sí, en ventana" 5; check $? "pregunta una vez por el emergente al salir"
 foto c2-sugeridos
 tiene autoplay_switch; check $? "al abrir un video salen los sugeridos"
 suena; check $? "el video se reproduce"
+VISTO=$(detalle)
 adb shell input swipe 540 1700 540 1000 400; sleep 3; foto c3-sugeridos-abajo
 adb shell input swipe 540 1000 540 1700 400; sleep 2
 tocar "Comentarios" 10; foto c4-comentarios
@@ -197,6 +199,10 @@ foto c7-emergente
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -E 'ty=APPLICATION_OVERLAY|Requested w=' | head -8
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena; check $? "al salir sigue en la ventana emergente"
 abrir 5; foto c8-de-vuelta
+for _ in $(seq 1 40); do [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && break; sleep 5; done
+echo "Primero: $VISTO. Después: $(detalle)"
+[ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && suena; check $? "al terminar empieza el siguiente"
+foto c9-siguiente
 adb shell am force-stop "$PKG"
 
 # Listas y suscripciones desde el mismo ZIP

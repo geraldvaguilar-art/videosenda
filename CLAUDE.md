@@ -58,6 +58,7 @@ Todo está en `app/src/main/java/app/senda/video/`:
 - `HomeStore` guarda en `videosenda.db`, aparte de la base de datos de NewPipe: historial importado, «No me interesa», canales quitados, lo mostrado y la última portada.
 - `Takeout` lee el ZIP de Google: historial, suscripciones y listas. `HistoryImporter` y `PlaylistImporter` dejan elegir el archivo; las suscripciones entran por el importador de NewPipe.
 - `SuggestionsFragment` y `DetailBar` son lo que hay debajo del video: sugeridos primero, y comentarios y descripción en una barra.
+- `Autoplay` pone el primer sugerido al terminar un video.
 - `PopupSetup` agranda la ventana emergente y pregunta una vez si debe abrirse al salir.
 - `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
 

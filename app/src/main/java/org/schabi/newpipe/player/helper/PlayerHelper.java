@@ -1,5 +1,6 @@
 package org.schabi.newpipe.player.helper;
 
+import static org.schabi.newpipe.extractor.ServiceList.YouTube;
 import static org.schabi.newpipe.player.helper.PlayerHelper.AutoplayType.AUTOPLAY_TYPE_ALWAYS;
 import static org.schabi.newpipe.player.helper.PlayerHelper.AutoplayType.AUTOPLAY_TYPE_NEVER;
 import static org.schabi.newpipe.player.helper.PlayerHelper.AutoplayType.AUTOPLAY_TYPE_WIFI;
@@ -30,6 +31,7 @@ import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.ui.AspectRatioFrameLayout.ResizeMode;
 import com.google.android.exoplayer2.ui.CaptionStyleCompat;
 
+import app.senda.video.Autoplay;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
@@ -184,6 +186,12 @@ public final class PlayerHelper {
         final List<InfoItem> relatedItems = info.getRelatedItems();
         if (Utils.isNullOrEmpty(relatedItems)) {
             return null;
+        }
+
+        // The same video that is seen first, never a short or a live stream
+        if (info.getServiceId() == YouTube.getServiceId()) {
+            final StreamInfoItem next = Autoplay.next(relatedItems, urls);
+            return next == null ? null : getAutoQueuedSinglePlayQueue(next);
         }
 
         if (relatedItems.get(0) instanceof StreamInfoItem

@@ -26,6 +26,7 @@ object HomeSetup {
     @JvmStatic
     fun applyOnce(context: Context) {
         PopupSetup.enlargeOnce(context)
+        Autoplay.enableOnce(context)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (prefs.getBoolean(DONE_KEY, false)) return
 
