@@ -7,22 +7,26 @@ on:
   workflow_dispatch:
     inputs:
       publicar:
-        description: "Publicar esta versión como release"
+        description: "Publicar como release el APK que ya compiló este commit"
         type: boolean
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
 
+env:
+  # Public fingerprint of the signing certificate. It must never change.
+  HUELLA: 4de2ee7bfbe122db8471b2e91669094902cd75c495613abbf63f9df7aaaf759f
+
 jobs:
-  build:
+  # Gradle and its cache never see the signing key: this job has no secrets.
+  compilar:
     name: Build APK
+    if: ${{ !inputs.publicar }}
     runs-on: ubuntu-latest
-    env:
-      HAS_KEYSTORE: ${{ secrets.KEYSTORE != '' }}
     steps:
       - uses: actions/checkout@v6
       - uses: gradle/actions/wrapper-validation@v6
@@ -30,7 +34,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Poner el nombre VideoSenda en los textos
         run: python3 videosenda/marca.py
@@ -38,48 +42,111 @@ jobs:
       - name: Pruebas y revisión de estilo
         run: ./gradlew testDebugUnitTest --stacktrace -DskipFormatKtlint
 
-      # Without the secret the APK is left unsigned. A substitute key is never created: an app
-      # signed with another key could not be updated.
-      - name: Preparar la clave de firma
+      - name: Compilar
+        run: ./gradlew assembleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sin-firmar
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Neither Gradle nor any cache here. Without the secret there is no signed APK. A substitute key
+  # is never created: an app signed with another key could not be updated.
+  firmar:
+    name: Firmar
+    needs: compilar
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE != '' }}
+    steps:
+      - uses: actions/download-artifact@v8
+        if: env.HAS_KEYSTORE == 'true'
+        with:
+          name: sin-firmar
+
+      - name: Firmar
         if: env.HAS_KEYSTORE == 'true'
         env:
           KEYSTORE: ${{ secrets.KEYSTORE }}
-        run: echo "$KEYSTORE" | base64 --decode > app/keystore.jks
-
-      - name: Compilar
-        env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEYSTORE_ENTRY_ALIAS: ${{ secrets.KEYSTORE_ENTRY_ALIAS }}
           KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD }}
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/clave.jks"' EXIT
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/clave.jks"
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/zipalign" -c -P 16 4 app-release-unsigned.apk
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/clave.jks" --ks-key-alias "$KEYSTORE_ENTRY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_ENTRY_PASSWORD \
+            --v4-signing-enabled false --out app-release.apk app-release-unsigned.apk
 
-      - name: Borrar la clave
-        if: always()
-        run: rm -f app/keystore.jks
-
-      # Public fingerprint of the signing certificate. It must never change.
       - name: Comprobar la firma
         if: env.HAS_KEYSTORE == 'true'
         run: |
           SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$SIGNER" verify --print-certs app/build/outputs/apk/release/*.apk | tee firma.txt
-          grep -qi 4de2ee7bfbe122db8471b2e91669094902cd75c495613abbf63f9df7aaaf759f firma.txt
-          sha256sum app/build/outputs/apk/release/*.apk
+          "$SIGNER" verify --verbose --print-certs app-release.apk | tee firma.txt
+          grep -qi "$HUELLA" firma.txt
+          sha256sum app-release.apk
 
       - uses: actions/upload-artifact@v7
+        if: env.HAS_KEYSTORE == 'true'
         with:
           name: videosenda
-          path: app/build/outputs/apk/release/*.apk
+          path: app-release.apk
+          if-no-files-found: error
+
+  publicar:
+    name: Publicar
+    if: github.ref == 'refs/heads/main' && inputs.publicar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Buscar el APK firmado de este commit
+        id: buscar
+        run: |
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&branch=main&status=success&per_page=50" \
+            --jq '.workflow_runs[].id' | while read -r id; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" \
+                --jq '.artifacts[] | select(.name == "videosenda" and (.expired | not)) | .workflow_run.id'
+            done | head -1)
+          [ -n "$RUN" ] || { echo "::error::Este commit no tiene APK firmado. Lanza Build sin «publicar» y espera a que termine."; exit 1; }
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: videosenda
+          run-id: ${{ steps.buscar.outputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: Comprobar la firma y la versión
+        id: version
+        run: |
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/apksigner" verify --print-certs app-release.apk | tee firma.txt
+          grep -qi "$HUELLA" firma.txt
+          NAME=$(sed -n 's/^const val VIDEOSENDA_VERSION_NAME = "\(.*\)"/\1/p' buildSrc/src/main/kotlin/ProjectConfig.kt)
+          "$TOOLS/aapt2" dump badging app-release.apk | grep '^package' | tee paquete.txt
+          grep -q "name='app.senda.video' .*versionName='$NAME'" paquete.txt
+          sha256sum app-release.apk
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Publicar
-        if: github.ref == 'refs/heads/main' && inputs.publicar
         env:
-          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.version.outputs.name }}
         run: |
-          [ "$HAS_KEYSTORE" = true ] || { echo "::error::Falta la clave de firma."; exit 1; }
-          NAME=$(sed -n 's/^const val VIDEOSENDA_VERSION_NAME = "\(.*\)"/\1/p' buildSrc/src/main/kotlin/ProjectConfig.kt)
           NOTES="videosenda/novedades/$NAME.md"
           [ -f "$NOTES" ] || { echo "::error::Falta $NOTES"; exit 1; }
-          mv app/build/outputs/apk/release/*.apk "VideoSenda-$NAME.apk"
+          ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$NAME" --silent 2>/dev/null \
+            || { echo "::error::La $NAME ya está publicada."; exit 1; }
+          mv app-release.apk "VideoSenda-$NAME.apk"
           gh release create "v$NAME" "VideoSenda-$NAME.apk" --target "$GITHUB_SHA" \
             --title "VideoSenda $NAME" --notes-file "$NOTES"

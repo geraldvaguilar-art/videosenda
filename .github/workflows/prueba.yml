@@ -6,33 +6,80 @@ on:
   workflow_dispatch:
     inputs:
       parte:
-        description: "Repetir solo una parte: portada, video, corte o listas"
-        default: portada
+        description: "Qué parte probar"
+        type: choice
+        options: [todas, portada, video, corte, listas]
+        default: todas
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  # The APK is compiled once for all the parts. If its sources have not changed since an earlier
+  # run, that one is used.
+  compilar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      apk: ${{ steps.buscar.outputs.apk }}
+      run: ${{ steps.buscar.outputs.run || github.run_id }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Buscar un APK ya compilado con el mismo código
+        id: buscar
+        run: |
+          CODIGO=$(git ls-tree -r HEAD -- app shared desktopApp buildSrc gradle build.gradle.kts \
+            settings.gradle.kts gradle.properties videosenda/marca.py | sha256sum | cut -c1-16)
+          APK="apk-$GITHUB_REF_NAME-$CODIGO"
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$APK&per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')
+          echo "$APK: ${RUN:-hay que compilarlo}"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        if: steps.buscar.outputs.run == ''
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.buscar.outputs.run == ''
+      # Same optimizations as the release build, signed with a test key.
+      - name: Compilar
+        if: steps.buscar.outputs.run == ''
+        run: |
+          python3 videosenda/marca.py
+          ./gradlew assembleContinuous --stacktrace
+      - uses: actions/upload-artifact@v7
+        if: steps.buscar.outputs.run == ''
+        with:
+          name: ${{ steps.buscar.outputs.apk }}
+          path: app/build/outputs/apk/continuous/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
   arranque:
+    needs: compilar
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        parte: ${{ fromJSON(inputs.parte && format('["{0}"]', inputs.parte) || '["portada", "video", "corte", "listas"]') }}
+        parte: ${{ fromJSON((inputs.parte || 'todas') != 'todas' && format('["{0}"]', inputs.parte) || '["portada", "video", "corte", "listas"]') }}
     env:
       PARTE: ${{ matrix.parte }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: actions/download-artifact@v8
         with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-      - run: python3 videosenda/marca.py
-      # Same optimizations as the release build, signed with a test key.
-      - run: ./gradlew assembleContinuous --stacktrace
-      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          name: ${{ needs.compilar.outputs.apk }}
+          run-id: ${{ needs.compilar.outputs.run }}
+          github-token: ${{ github.token }}
+          path: app/build/outputs/apk/continuous
+      - name: Instalar ffmpeg
+        if: matrix.parte == 'video' || matrix.parte == 'corte'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -49,5 +96,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: capturas-${{ matrix.parte }}
+          name: capturas-${{ matrix.parte }}-${{ github.run_attempt }}
           path: capturas/

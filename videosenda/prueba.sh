@@ -71,6 +71,9 @@ terminar() {
   exit $MAL
 }
 
+# Cada parte puede ir en su propio emulador, a la vez que las otras
+parte() { [ -z "${PARTE:-}" ] || [ "$PARTE" = "$1" ]; }
+
 adb shell settings put global window_animation_scale 0
 # Sin avisos de otras apps colgadas; los cierres de la nuestra se buscan en el registro
 adb shell settings put global hide_error_dialogs 1
@@ -78,9 +81,11 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
 python3 videosenda/takeout_prueba.py takeout-prueba.zip
-ffmpeg -loglevel error -y -f lavfi -i testsrc=size=320x180:rate=24 -f lavfi -i sine=frequency=300 -t 180 \
-  -c:v mpeg4 -q:v 4 -c:a aac -movflags +faststart video.mp4
-python3 videosenda/servidor_prueba.py video.mp4 >/dev/null 2>&1 &
+if parte video || parte corte; then
+  ffmpeg -loglevel error -y -f lavfi -i testsrc=size=320x180:rate=24 -f lavfi -i sine=frequency=300 -t 180 \
+    -c:v mpeg4 -q:v 4 -c:a aac -movflags +faststart video.mp4
+  python3 videosenda/servidor_prueba.py video.mp4 >/dev/null 2>&1 &
+fi
 # Recién arrancado, el emulador todavía no deja escribir en el almacenamiento
 for _ in $(seq 1 30); do
   adb push watch-history.json takeout-prueba.zip /sdcard/Download/ && break
@@ -121,8 +126,6 @@ echo "Primer video: $PRIMERO"
 # Sin videos no hay nada más que probar
 [ -n "$PRIMERO" ] || terminar
 
-# Cada parte puede ir en su propio emulador, a la vez que las otras
-parte() { [ -z "${PARTE:-}" ] || [ "$PARTE" = "$1" ]; }
 
 if parte portada; then
 adb shell input swipe 540 700 540 700 1200; sleep 3

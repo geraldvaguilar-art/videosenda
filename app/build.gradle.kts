@@ -57,19 +57,6 @@ configure<ApplicationExtension> {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // The key only exists in the repository secrets. Without it the release APK is left unsigned.
-    val keystoreFile = file("keystore.jks")
-    signingConfigs {
-        if (keystoreFile.exists()) {
-            create("videosenda") {
-                storeFile = keystoreFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEYSTORE_ENTRY_ALIAS")
-                keyPassword = System.getenv("KEYSTORE_ENTRY_PASSWORD")
-            }
-        }
-    }
-
     buildTypes {
         debug {
             isDebuggable = true
@@ -85,7 +72,7 @@ configure<ApplicationExtension> {
         }
 
         release {
-            signingConfig = signingConfigs.findByName("videosenda")
+            // Left unsigned: build.yml signs it without Gradle, so that no cache can keep the key
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
                 resValue("string", "app_name", "$VIDEOSENDA_APP_NAME $suffix")
