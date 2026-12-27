@@ -48,7 +48,7 @@ Cada archivo suyo que se toca puede chocar cuando saquen otra versión. Lo nuevo
 - `build.yml` compila cada push a `main` y nunca publica solo. Para publicar se lanza a mano con «publicar» marcado, cuando ya terminó el de ese commit: usa su APK firmado, no compila otra vez. Las novedades van en `videosenda/novedades/<versión>.md`.
 - Gradle compila sin firmar y con caché; el trabajo «Firmar» pone la firma aparte, sin Gradle ni caché. La clave y sus contraseñas nunca deben llegar a un trabajo que use caché.
 - La firma sale de los secretos `KEYSTORE`, `KEYSTORE_PASSWORD`, `KEYSTORE_ENTRY_ALIAS` y `KEYSTORE_ENTRY_PASSWORD`. No es la clave de Senda Launcher. Sin ellos no hay APK firmado. Nunca la regeneres. `build.yml` falla si la huella del APK no es la de siempre.
-- Junta los cambios antes de subirlos. Mientras corriges, lanza `prueba.yml` solo con la parte afectada (portada, video, corte o listas) y corre `todas` una vez al final. Si el código de la app no cambió, usa el APK que ya compiló.
+- Junta los cambios antes de subirlos. Mientras corriges, lanza `prueba.yml` solo con las partes afectadas (portada, video, corte, idioma o listas) y corre todas una vez al final. Si el código de la app no cambió, usa el APK que ya compiló.
 - `prueba.yml` abre la app en un emulador, al lanzarlo a mano o al subir a la rama `prueba`. YouTube suele bloquear los servidores de GitHub, así que la reproducción se comprueba en un teléfono. Las capturas salen en el registro, en líneas `IMG` en base64. Para probar el reproductor, `app/src/continuous/` cambia los videos por uno local; no va en la app publicada.
 
 ## La portada «Para ti»
@@ -63,6 +63,7 @@ Todo está en `app/src/main/java/app/senda/video/`:
 - `Autoplay` pone el primer sugerido al terminar un video.
 - `PopupSetup` agranda la ventana emergente y pregunta una vez si debe abrirse al salir.
 - `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
+- `Spanish` pone el doblaje al español si existe y, si no, subtítulos en español. YouTube casi nunca dice el idioma del video: se deduce de los subtítulos automáticos y, si no hay, de la descripción.
 - `StreamRetry` pide enlaces nuevos cuando YouTube responde 403 a mitad de un video. Es provisional: revísalo cuando NewPipe cierre su issue 13824.
 
 ## Pendiente

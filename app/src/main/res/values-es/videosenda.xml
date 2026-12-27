@@ -40,6 +40,10 @@
     <string name="playlists_interrupted">Se cortó la conexión con YouTube. Elige otra vez el mismo archivo y seguirá donde quedó.</string>
     <string name="autoplay_next">Reproducción automática</string>
     <string name="autoplay_next_summary">Al terminar un video, sigue con el primero de los sugeridos</string>
+    <string name="spanish_dub">Doblaje al español</string>
+    <string name="spanish_captions">Subtítulos en español automáticos</string>
+    <string name="spanish_captions_summary">Salen solos si el video no está en español</string>
+    <string name="translated_captions">Español (traducción automática)</string>
     <string name="popup_on_exit">¿Seguir viendo al salir de la app?</string>
     <string name="popup_on_exit_help">Si sales con un video en marcha, puede continuar en una ventana flotante. Android te pedirá permiso para mostrarla sobre otras apps.\n\nPuedes cambiarlo en Ajustes > Vídeo y audio > Minimizar al cambiar de aplicación.</string>
     <string name="popup_on_exit_yes">Sí, en ventana</string>

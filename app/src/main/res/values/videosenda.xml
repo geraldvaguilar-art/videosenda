@@ -45,6 +45,11 @@
     <string name="playlists_interrupted">The connection with YouTube was lost. Choose the same file again and it will continue where it stopped.</string>
     <string name="autoplay_next">Autoplay</string>
     <string name="autoplay_next_summary">When a video ends, continue with the first suggested one</string>
+    <string name="spanish_dub">Dubbed in Spanish</string>
+    <string name="spanish_captions_key" translatable="false">videosenda_spanish_captions</string>
+    <string name="spanish_captions">Automatic Spanish subtitles</string>
+    <string name="spanish_captions_summary">Shown when the video is not in Spanish and the app is</string>
+    <string name="translated_captions">Spanish (automatic translation)</string>
     <string name="popup_on_exit">Keep watching when leaving the app?</string>
     <string name="popup_on_exit_help">If you leave while a video is playing, it can continue in a floating window. Android will ask you for permission to show it over other apps.\n\nYou can change it in Settings > Video and audio > Minimize on app switch.</string>
     <string name="popup_on_exit_yes">Yes, in a window</string>

@@ -77,6 +77,14 @@
         app:singleLineTitle="false"
         app:iconSpaceReserved="false"/>
 
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="@string/spanish_captions_key"
+        android:summary="@string/spanish_captions_summary"
+        android:title="@string/spanish_captions"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false"/>
+
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.ExoPlayerSettingsFragment"
         android:key="@string/exoplayer_settings_key"

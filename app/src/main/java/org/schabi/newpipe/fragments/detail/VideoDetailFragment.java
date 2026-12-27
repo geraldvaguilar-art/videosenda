@@ -66,6 +66,7 @@ import com.google.android.material.tabs.TabLayout;
 import app.senda.video.Autoplay;
 import app.senda.video.DetailBar;
 import app.senda.video.PopupSetup;
+import app.senda.video.Spanish;
 import app.senda.video.SuggestionsFragment;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
@@ -192,6 +193,8 @@ public final class VideoDetailFragment
                     tabSettingsChanged = true;
                 } else if (getString(R.string.auto_queue_key).equals(key)) {
                     Autoplay.onChanged(this.player);
+                } else if (getString(R.string.prefer_original_audio_key).equals(key)) {
+                    Spanish.onDubbingChanged(this.player);
                 }
             };
 
@@ -375,6 +378,12 @@ public final class VideoDetailFragment
         }
 
         activity.sendBroadcast(new Intent(ACTION_VIDEO_FRAGMENT_RESUMED));
+
+        if (PopupSetup.shouldReturn(player)) {
+            setAutoPlay(player.isPlaying());
+            player.setRecovery();
+            openMainPlayer();
+        }
 
         updateOverlayPlayQueueButtonVisibility();
 

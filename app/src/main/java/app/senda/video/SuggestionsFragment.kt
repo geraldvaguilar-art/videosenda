@@ -18,7 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import org.schabi.newpipe.BaseFragment
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.FragmentSuggestionsBinding
-import org.schabi.newpipe.databinding.RelatedItemsHeaderBinding
+import org.schabi.newpipe.databinding.SuggestionsHeaderBinding
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.fragments.list.videos.RelatedItemsFragment
@@ -42,7 +42,7 @@ class SuggestionsFragment :
         super.onViewCreated(rootView, savedInstanceState)
         val binding = binding ?: return
         val videos = videos()
-        val header = HeaderAdapter()
+        val header = HeaderAdapter(arguments?.getBoolean(HAS_DUB) == true)
         val adapter = HomeAdapter(this)
         val columns = HomeFragment.columns(resources)
         binding.videos.layoutManager = GridLayoutManager(requireContext(), columns).apply {
@@ -85,29 +85,37 @@ class SuggestionsFragment :
 
     override fun onSeen(video: Video) = Unit
 
-    /** The switch to continue with the next video. */
-    private class HeaderAdapter : RecyclerView.Adapter<HeaderHolder>() {
+    /** The switches to hear the video in Spanish, if it is dubbed, and to go on with the next one. */
+    private class HeaderAdapter(private val hasDub: Boolean) : RecyclerView.Adapter<HeaderHolder>() {
         override fun getItemCount() = 1
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = HeaderHolder(
-            RelatedItemsHeaderBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            SuggestionsHeaderBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         )
 
         override fun onBindViewHolder(holder: HeaderHolder, position: Int) {
-            val switch = holder.binding.autoplaySwitch
+            val switch = holder.binding.autoplay.autoplaySwitch
             val prefs = PreferenceManager.getDefaultSharedPreferences(switch.context)
             val key = switch.context.getString(R.string.auto_queue_key)
             switch.setText(R.string.autoplay_next)
             switch.setOnCheckedChangeListener(null)
             switch.isChecked = prefs.getBoolean(key, false)
             switch.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+
+            val dubbing = holder.binding.dubbingSwitch
+            val originalKey = switch.context.getString(R.string.prefer_original_audio_key)
+            dubbing.isVisible = hasDub
+            dubbing.setOnCheckedChangeListener(null)
+            dubbing.isChecked = !prefs.getBoolean(originalKey, true)
+            dubbing.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(originalKey, !checked).apply() }
         }
     }
 
-    private class HeaderHolder(val binding: RelatedItemsHeaderBinding) : RecyclerView.ViewHolder(binding.root)
+    private class HeaderHolder(val binding: SuggestionsHeaderBinding) : RecyclerView.ViewHolder(binding.root)
 
     companion object {
         private const val ITEMS = "items"
+        private const val HAS_DUB = "has_dub"
 
         /** Other services keep NewPipe's list, because ours only knows YouTube. */
         @JvmStatic
@@ -115,6 +123,7 @@ class SuggestionsFragment :
             SuggestionsFragment().apply {
                 arguments = Bundle().apply {
                     putSerializable(ITEMS, ArrayList(info.relatedItems.filterIsInstance<StreamInfoItem>()))
+                    putBoolean(HAS_DUB, Spanish.hasDub(info))
                 }
             }
         } else {

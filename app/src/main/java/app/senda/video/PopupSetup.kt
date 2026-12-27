@@ -12,12 +12,29 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
+import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.util.PermissionHelper
 
 /** The floating window: how big it starts, and whether it opens by itself when leaving the app. */
 object PopupSetup {
     private const val SIZE_DONE_KEY = "videosenda_popup_size"
     private const val ASKED_KEY = "videosenda_popup_asked"
+
+    /** The window was opened by leaving the app, not with its button. */
+    private var openedOnExit = false
+
+    @JvmStatic
+    fun onExit() {
+        openedOnExit = true
+    }
+
+    /** Whether to take the video out of the window, because it only opened when leaving the app. */
+    @JvmStatic
+    fun shouldReturn(player: Player?): Boolean {
+        val opened = openedOnExit
+        openedOnExit = false
+        return opened && player?.popupPlayerSelected() == true && !player.exoPlayerIsNull() && player.playQueue != null
+    }
 
     /** The size that was remembered is forgotten once if it is smaller than the new normal one. */
     fun enlargeOnce(context: Context) {

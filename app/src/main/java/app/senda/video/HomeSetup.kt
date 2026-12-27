@@ -27,6 +27,7 @@ object HomeSetup {
     fun applyOnce(context: Context) {
         PopupSetup.enlargeOnce(context)
         Autoplay.enableOnce(context)
+        Spanish.dubOnce(context)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (prefs.getBoolean(DONE_KEY, false)) return
 

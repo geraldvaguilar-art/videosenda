@@ -81,10 +81,13 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
 python3 videosenda/takeout_prueba.py takeout-prueba.zip
-if parte video || parte corte; then
+if parte video || parte corte || parte idioma; then
   ffmpeg -loglevel error -y -f lavfi -i testsrc=size=320x180:rate=24 -f lavfi -i sine=frequency=300 -t 180 \
     -c:v mpeg4 -q:v 4 -c:a aac -movflags +faststart video.mp4
-  python3 videosenda/servidor_prueba.py video.mp4 >/dev/null 2>&1 &
+  ffmpeg -loglevel error -y -i video.mp4 -an -c copy -movflags +faststart solo.mp4
+  ffmpeg -loglevel error -y -i video.mp4 -vn -c copy -movflags +faststart en.m4a
+  cp en.m4a es.m4a
+  python3 videosenda/servidor_prueba.py >/dev/null 2>&1 &
 fi
 # Recién arrancado, el emulador todavía no deja escribir en el almacenamiento
 for _ in $(seq 1 30); do
@@ -230,7 +233,12 @@ adb shell input keyevent HOME; sleep 6
 foto c7-emergente
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -E 'ty=APPLICATION_OVERLAY|Requested w=' | head -8
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena; check $? "al salir sigue en la ventana emergente"
-abrir 5; foto c8-de-vuelta
+abrir 6; foto c8-de-vuelta
+! adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena \
+  && tiene detail_video_title_view; check $? "al volver, el video sigue en su página"
+# La que se abre con su botón se queda, para poder ver otras cosas en la app
+tocar "Emergente" 5; adb shell input keyevent HOME; sleep 3; abrir 6; foto c8b-con-su-boton
+adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY'; check $? "la abierta con su botón se queda"
 fi
 
 if parte corte; then
@@ -252,6 +260,32 @@ for _ in $(seq 1 50); do [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && 
 echo "Primero: $VISTO. Después: $(detalle)"
 [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && suena; check $? "al terminar empieza el siguiente"
 foto c9-siguiente
+fi
+
+if parte idioma; then
+adb reverse tcp:8000 tcp:8000
+# Abre un video hablado en $1 y deja en pedidos.txt lo que pidió la app
+hablado() {
+  adb shell am force-stop "$PKG"; abrir 6
+  adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver" --es idioma "$1"; sleep 3
+  : > pedidos.txt
+  tocar "$(titulo)" 6
+  hay "No" && tocar "No" 4
+  sleep 4; foto "f-$1"; sort pedidos.txt | uniq -c
+}
+hablado doblado
+suena && grep -q '/es.m4a' pedidos.txt && ! grep -q '/en.m4a' pedidos.txt; check $? "empieza con el doblaje al español"
+! grep -q subtitulos pedidos.txt; check $? "doblado no lleva subtítulos"
+: > pedidos.txt; tocar "Doblaje al español" 10; foto f-original; sort pedidos.txt | uniq -c
+suena && grep -q '/en.m4a' pedidos.txt; check $? "el doblaje se apaga y suena el original"
+grep -q 'tlang=es' pedidos.txt; check $? "sin doblaje salen subtítulos en español"
+: > pedidos.txt; tocar "Doblaje al español" 10; sort pedidos.txt | uniq -c
+suena && ! grep -q subtitulos pedidos.txt; check $? "al encenderlo otra vez se quitan los subtítulos"
+hablado ingles
+suena && grep -q 'tlang=es' pedidos.txt; check $? "un video en inglés lleva subtítulos en español"
+! tiene dubbing_switch; check $? "sin doblaje no sale su botón"
+hablado espanol
+suena && ! grep -q subtitulos pedidos.txt; check $? "un video en español no lleva subtítulos"
 fi
 
 if parte listas; then

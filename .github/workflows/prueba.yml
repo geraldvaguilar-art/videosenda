@@ -6,10 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       parte:
-        description: "Qué parte probar"
-        type: choice
-        options: [todas, portada, video, corte, listas]
-        default: todas
+        description: "Partes que probar, separadas por espacios: portada video corte idioma listas"
+        default: portada video corte idioma listas
 
 permissions:
   contents: read
@@ -25,8 +23,14 @@ jobs:
     outputs:
       apk: ${{ steps.buscar.outputs.apk }}
       run: ${{ steps.buscar.outputs.run || github.run_id }}
+      partes: ${{ steps.partes.outputs.partes }}
     steps:
       - uses: actions/checkout@v6
+      - name: Elegir las partes
+        id: partes
+        env:
+          PARTES: ${{ inputs.parte || 'portada video corte idioma listas' }}
+        run: echo "partes=$(jq -cn --arg p "$PARTES" '$p | split(" ") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
       - name: Buscar un APK ya compilado con el mismo código
         id: buscar
         run: |
@@ -66,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: ${{ fromJSON((inputs.parte || 'todas') != 'todas' && format('["{0}"]', inputs.parte) || '["portada", "video", "corte", "listas"]') }}
+        parte: ${{ fromJSON(needs.compilar.outputs.partes) }}
     env:
       PARTE: ${{ matrix.parte }}
     steps:
@@ -78,7 +82,7 @@ jobs:
           github-token: ${{ github.token }}
           path: app/build/outputs/apk/continuous
       - name: Instalar ffmpeg
-        if: matrix.parte == 'video' || matrix.parte == 'corte'
+        if: contains(fromJSON('["video", "corte", "idioma"]'), matrix.parte)
         run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
       - name: Enable KVM
         run: |

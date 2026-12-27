@@ -60,6 +60,7 @@ import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.ui.CaptionStyleCompat;
 import com.google.android.exoplayer2.video.VideoSize;
 
+import app.senda.video.Spanish;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -1234,6 +1235,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         final MenuItem captionOffItem = captionPopupMenu.getMenu().add(POPUP_MENU_ID_CAPTION,
                 0, Menu.NONE, R.string.caption_none);
         captionOffItem.setOnMenuItemClickListener(menuItem -> {
+            Spanish.onCaptionsPicked(player, null);
             final int textRendererIndex = player.getCaptionRendererIndex();
             if (textRendererIndex != RENDERER_UNAVAILABLE) {
                 player.getTrackSelector().setParameters(player.getTrackSelector()
@@ -1250,6 +1252,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             final MenuItem captionItem = captionPopupMenu.getMenu().add(POPUP_MENU_ID_CAPTION,
                     i + 1, Menu.NONE, captionLanguage);
             captionItem.setOnMenuItemClickListener(menuItem -> {
+                Spanish.onCaptionsPicked(player, captionLanguage);
                 final int textRendererIndex = player.getCaptionRendererIndex();
                 if (textRendererIndex != RENDERER_UNAVAILABLE) {
                     // DefaultTrackSelector will select for text tracks in the following order.
@@ -1283,8 +1286,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // If user prefers to show no caption, then disable the renderer.
         // Otherwise, DefaultTrackSelector may automatically find an available caption
         // and display that.
-        final String userPreferredLanguage =
-                player.getPrefs().getString(context.getString(R.string.caption_user_set_key), null);
+        final String userPreferredLanguage = Spanish.captions(player, availableLanguages,
+                player.getPrefs().getString(
+                        context.getString(R.string.caption_user_set_key), null));
         if (userPreferredLanguage == null) {
             player.getTrackSelector().setParameters(player.getTrackSelector().buildUponParameters()
                     .setRendererDisabled(textRendererIndex, true));
@@ -1295,7 +1299,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // otherwise there might be an infinite cycle at onTextTracksChanged.
         final List<String> selectedPreferredLanguages =
                 player.getTrackSelector().getParameters().preferredTextLanguages;
-        if (!selectedPreferredLanguages.contains(userPreferredLanguage)) {
+        if (!selectedPreferredLanguages.contains(userPreferredLanguage)
+                || player.getTrackSelector().getParameters()
+                        .getRendererDisabled(textRendererIndex)) {
             player.getTrackSelector().setParameters(player.getTrackSelector().buildUponParameters()
                     .setPreferredTextLanguages(userPreferredLanguage,
                             PlayerHelper.captionLanguageStemOf(userPreferredLanguage))
