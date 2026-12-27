@@ -22,4 +22,10 @@ adb exec-out screencap -p > capturas/2-video.png
 [ -n "$(adb shell pidof "$PKG")" ]; check $? "abre un enlace sin cerrarse"
 adb logcat -d > capturas/registro.txt
 ! grep -A3 "FATAL EXCEPTION" capturas/registro.txt | grep -q "$PKG"; check $? "sin cierres"
+# Las capturas también van al registro, reducidas, para poder verlas sin descargar nada
+for f in capturas/*.png; do
+  python3 -m pip -q install pillow >/dev/null 2>&1
+  python3 -c "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((540, 1200)); i.save(sys.argv[2], quality=70)" "$f" "${f%.png}.jpg" \
+    && base64 -w 4000 "${f%.png}.jpg" | sed "s|^|IMG $(basename "$f" .png) |"
+done
 exit $MAL
