@@ -27,6 +27,7 @@ class HomeStore private constructor(context: Context) : SQLiteOpenHelper(context
         )
         db.execSQL("CREATE TABLE hidden (id TEXT PRIMARY KEY, channel TEXT NOT NULL)")
         db.execSQL("CREATE TABLE shown (id TEXT PRIMARY KEY, times INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE avatars (channel TEXT PRIMARY KEY, url TEXT NOT NULL)")
         // source is "home" for the home screen, or the id of the video these are related to
         db.execSQL(
             "CREATE TABLE videos (source TEXT NOT NULL, position INTEGER NOT NULL, saved INTEGER NOT NULL, " +
@@ -94,6 +95,15 @@ class HomeStore private constructor(context: Context) : SQLiteOpenHelper(context
     fun shown(): Map<String, Int> = readableDatabase.rawQuery("SELECT id, times FROM shown", null)
         .map { it.getString(0) to it.getInt(1) }
         .toMap()
+
+    // Pictures of the channels without subscription
+
+    fun avatars(): Map<String, String> = readableDatabase.rawQuery("SELECT channel, url FROM avatars", null)
+        .map { it.getString(0) to it.getString(1) }
+        .toMap()
+
+    fun saveAvatar(channel: String, url: String) = writableDatabase
+        .execSQL("INSERT OR REPLACE INTO avatars VALUES (?, ?)", arrayOf(channel, url))
 
     // Videos
 

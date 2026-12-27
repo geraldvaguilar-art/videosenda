@@ -220,7 +220,7 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
     private void updateTitleForTab(final int tabPosition) {
         final Tab tab = tabsList.get(tabPosition);
         setTitle(tab instanceof Tab.ParaTiTab ? getString(R.string.app_name)
-                : tab.getTabName(requireContext()));
+                : HomeSetup.getLabel(tab, requireContext()));
     }
 
     public void commitPlaylistTabs() {

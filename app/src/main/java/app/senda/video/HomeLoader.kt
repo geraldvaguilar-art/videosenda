@@ -11,10 +11,13 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.util.image.ImageStrategy
+import org.schabi.newpipe.util.image.PreferredImageQuality
 
 /** Gathers the history and the videos, and prepares the home screen. Not for the main thread. */
 class HomeLoader(context: Context) {
@@ -46,20 +49,40 @@ class HomeLoader(context: Context) {
         val candidates = found + seeds.values.filter { it.isNotEmpty() }
         if (candidates.all { it.isEmpty() } && errors.isNotEmpty()) throw errors.first()
 
-        val avatars = subscriptions.associate { channelKey(it.url, it.name) to it.avatar }
-        val videos = recommender.choose(
+        val chosen = recommender.choose(
             candidates = candidates,
             tastes = tastes,
             watchedIds = watches.mapTo(HashSet()) { it.videoId },
             hidden = store.hidden(),
             shown = store.shown()
-        ).map { if (it.avatar == null) it.copy(avatar = avatars[it.channelKey]) else it }
+        )
+        val videos = withAvatars(chosen, subscriptions)
 
         if (videos.isNotEmpty()) store.saveHome(videos)
         return Result(videos, true)
     }
 
-    private fun runAll(jobs: List<Callable<List<Video>>>): Pair<List<List<Video>>, List<Throwable>> {
+    /** The videos of a channel come without its picture, so it is asked for once and kept. */
+    private fun withAvatars(videos: List<Video>, subscriptions: List<Subscription>): List<Video> {
+        val known = store.avatars() + subscriptions.mapNotNull { sub ->
+            sub.avatar?.let { channelKey(sub.url, sub.name) to it }
+        }
+        val missing = videos.filter { it.avatar == null && it.channelKey !in known }.distinctBy { it.channelKey }
+        val jobs = missing.mapNotNull { video ->
+            video.channelUrl?.let { url ->
+                Callable {
+                    val avatars = ChannelInfo.getInfo(ServiceList.YouTube, url).avatars
+                    ImageStrategy.choosePreferredImage(avatars, PreferredImageQuality.MEDIUM)
+                        ?.also { store.saveAvatar(video.channelKey, it) }
+                        .let { video.channelKey to it }
+                }
+            }
+        }
+        val avatars = known + runAll(jobs).first
+        return videos.map { if (it.avatar == null) it.copy(avatar = avatars[it.channelKey]) else it }
+    }
+
+    private fun <T> runAll(jobs: List<Callable<T>>): Pair<List<T>, List<Throwable>> {
         // As few at a time as when NewPipe updates the subscriptions, so that YouTube does not block us
         val executor = Executors.newFixedThreadPool(PARALLEL_REQUESTS)
         try {

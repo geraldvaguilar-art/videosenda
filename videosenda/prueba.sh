@@ -72,9 +72,9 @@ echo "Primer video: $PRIMERO"
 adb shell input swipe 540 700 540 700 1200; sleep 3
 foto 5-menu
 tocar "No me interesa" 2; check $? "al mantener pulsado sale «No me interesa»"
-foto 6-oculto
-[ -n "$PRIMERO" ] && [ "$(titulo)" != "$PRIMERO" ]; check $? "el video se quita"
+QUEDA=$(titulo)
 tocar "Deshacer" 2
+[ -n "$PRIMERO" ] && [ "$QUEDA" != "$PRIMERO" ]; check $? "el video se quita"
 [ -n "$PRIMERO" ] && [ "$(titulo)" = "$PRIMERO" ]; check $? "deshacer lo devuelve"
 
 for i in 1 2 3; do adb shell input swipe 540 1800 540 500 300; sleep 3; foto "7-abajo-$i"; done
@@ -95,7 +95,7 @@ abrir 6
 [ -n "$(titulo)" ]; check $? "al volver a abrir, la portada sale enseguida"
 tocar "$(titulo)" 20
 foto c-video-portada
-hay "Para ti"; [ $? = 1 ]; check $? "abre un video desde la portada"
+pantalla | grep -q ':id/detail_'; check $? "abre un video desde la portada"
 adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=jNQXAC9IVRw" -p "$PKG"
 sleep 15
 foto d-enlace

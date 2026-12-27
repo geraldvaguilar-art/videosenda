@@ -120,12 +120,14 @@ class HomeFragment :
     private fun hide(video: Video) {
         val position = viewModel.hide(video)
         val view = view ?: return
-        Snackbar.make(view, R.string.not_interested_done, Snackbar.LENGTH_LONG)
+        Snackbar.make(view, R.string.not_interested_done, UNDO_MILLIS)
             .setAction(R.string.undo) { viewModel.undoHide(video, position) }
             .show()
     }
 
     private companion object {
+        const val UNDO_MILLIS = 7000
+
         /** Two videos side by side need a tablet or the phone on its side. */
         const val COLUMN_DP = 360
     }
