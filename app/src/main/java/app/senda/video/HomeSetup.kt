@@ -25,6 +25,7 @@ object HomeSetup {
      */
     @JvmStatic
     fun applyOnce(context: Context) {
+        PopupSetup.enlargeOnce(context)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (prefs.getBoolean(DONE_KEY, false)) return
 

@@ -33,6 +33,20 @@
     <string name="history_is_html">That history is in HTML. Request it again from Google in JSON format.</string>
     <string name="history_not_found">There is no YouTube history in that file</string>
     <string name="history_not_read">Could not read that file</string>
+    <string name="import_youtube_playlists_key" translatable="false">import_youtube_playlists</string>
+    <string name="import_youtube_playlists">Import YouTube playlists</string>
+    <string name="import_youtube_playlists_summary">From the Google Takeout ZIP, without making them public</string>
+    <string name="import_youtube_playlists_help">1. Go to takeout.google.com and select only YouTube.\n2. In the YouTube data, leave the playlists selected.\n3. Download the ZIP and choose it here.\n\nThe playlists are copied to this phone. YouTube is only asked for the title of each video, so long playlists can take a few minutes.</string>
+    <string name="importing_playlists">Looking for the playlists…</string>
+    <string name="importing_playlist">%1$s\n%2$d of %3$d videos</string>
+    <string name="playlists_imported">Playlists: %1$d. Videos added: %2$d.</string>
+    <string name="playlists_unavailable">No longer on YouTube: %d.</string>
+    <string name="playlists_not_found">There are no YouTube playlists in that file. Choose the whole ZIP.</string>
+    <string name="playlists_interrupted">The connection with YouTube was lost. Choose the same file again and it will continue where it stopped.</string>
+    <string name="popup_on_exit">Keep watching when leaving the app?</string>
+    <string name="popup_on_exit_help">If you leave while a video is playing, it can continue in a floating window. Android will ask you for permission to show it over other apps.\n\nYou can change it in Settings > Video and audio > Minimize on app switch.</string>
+    <string name="popup_on_exit_yes">Yes, in a window</string>
+    <string name="popup_on_exit_no">No</string>
     <plurals name="history_imported">
         <item quantity="one">%d video added</item>
         <item quantity="other">%d videos added</item>
@@ -53,6 +67,11 @@
         <item name="android:paddingEnd">12dp</item>
         <item name="android:textColor">@color/filter_text</item>
         <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="DetailBarText" parent="TextAppearance.AppCompat.Body1">
+        <item name="android:textSize">14sp</item>
+        <item name="textAllCaps">false</item>
     </style>
 
     <style name="BottomBarText" parent="TextAppearance.AppCompat.Caption">

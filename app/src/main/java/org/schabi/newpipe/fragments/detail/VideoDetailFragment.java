@@ -63,6 +63,9 @@ import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 
+import app.senda.video.DetailBar;
+import app.senda.video.PopupSetup;
+import app.senda.video.SuggestionsFragment;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
@@ -624,6 +627,8 @@ public final class VideoDetailFragment
         pageAdapter = new TabAdapter(getChildFragmentManager());
         binding.viewPager.setAdapter(pageAdapter);
         binding.tabLayout.setupWithViewPager(binding.viewPager);
+        DetailBar.setUp(binding.tabLayout, binding.viewPager,
+                () -> pageAdapter.getItemPositionByTitle(RELATED_TAB_TAG));
 
         binding.detailThumbnailRootLayout.requestFocus();
 
@@ -714,6 +719,12 @@ public final class VideoDetailFragment
             }
             restoreDefaultOrientation();
             setAutoPlay(false);
+            return true;
+        }
+
+        // Close the comments or the description
+        if (bottomSheetState == BottomSheetBehavior.STATE_EXPANDED && DetailBar.close(
+                binding.viewPager, pageAdapter.getItemPositionByTitle(RELATED_TAB_TAG))) {
             return true;
         }
 
@@ -898,18 +909,20 @@ public final class VideoDetailFragment
         tabIcons.clear();
         tabContentDescriptions.clear();
 
+        if (showRelatedItems && binding.relatedItemsLayout == null) {
+            // every video starts with the suggested ones, and the rest opens from the bar
+            selectedTabTag = RELATED_TAB_TAG;
+            // temp empty fragment. will be updated in handleResult
+            pageAdapter.addFragment(EmptyFragment.newInstance(false), RELATED_TAB_TAG);
+            tabIcons.add(R.drawable.ic_art_track);
+            tabContentDescriptions.add(R.string.related_items_tab_description);
+        }
+
         if (shouldShowComments()) {
             pageAdapter.addFragment(
                     CommentsFragment.getInstance(serviceId, url, title), COMMENTS_TAB_TAG);
             tabIcons.add(R.drawable.ic_comment);
             tabContentDescriptions.add(R.string.comments_tab_description);
-        }
-
-        if (showRelatedItems && binding.relatedItemsLayout == null) {
-            // temp empty fragment. will be updated in handleResult
-            pageAdapter.addFragment(EmptyFragment.newInstance(false), RELATED_TAB_TAG);
-            tabIcons.add(R.drawable.ic_art_track);
-            tabContentDescriptions.add(R.string.related_items_tab_description);
         }
 
         if (showDescription) {
@@ -949,12 +962,13 @@ public final class VideoDetailFragment
                 tab.setContentDescription(tabContentDescriptions.get(i));
             }
         }
+        DetailBar.update(binding.tabLayout, pageAdapter.getItemPositionByTitle(RELATED_TAB_TAG));
     }
 
     private void updateTabs(@NonNull final StreamInfo info) {
         if (showRelatedItems) {
             if (binding.relatedItemsLayout == null) { // phone
-                pageAdapter.updateItem(RELATED_TAB_TAG, RelatedItemsFragment.getInstance(info));
+                pageAdapter.updateItem(RELATED_TAB_TAG, SuggestionsFragment.of(info));
             } else { // tablet + TV
                 getChildFragmentManager().beginTransaction()
                         .replace(R.id.relatedItemsLayout, RelatedItemsFragment.getInstance(info))
@@ -2397,6 +2411,9 @@ public final class VideoDetailFragment
                                     .ifPresent(MainPlayerUi::toggleFullscreen);
                         }
                         setOverlayLook(binding.appBarLayout, behavior, 1);
+                        if (!isFullscreen()) {
+                            PopupSetup.askOnce(activity);
+                        }
                         break;
                     case BottomSheetBehavior.STATE_COLLAPSED:
                         moveFocusToMainFragment(true);

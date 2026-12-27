@@ -37,6 +37,13 @@ tocar() {
   adb shell input tap $punto
   sleep "${2:-4}"
 }
+# Elige un archivo en el selector de Android
+elegir() {
+  hay "$1" || { tocar "Show roots" 2; tocar "Downloads" 3; }
+  tocar "$1" "${2:-3}"
+}
+tiene() { pantalla | grep -q ":id/$1\""; }
+suena() { adb shell dumpsys media_session | grep -A12 "$PKG" | grep -qE 'state=(PLAYING|3)|state=PlaybackState \{state=(PLAYING|3)'; }
 # El título del primer video de la portada
 titulo() { pantalla | grep -oP 'text="[^"]*" resource-id="[^"]*:id/title"' | head -1 | cut -d'"' -f2; }
 
@@ -44,7 +51,7 @@ terminar() {
   adb logcat -d > capturas/registro.txt
   ! grep -A3 "FATAL EXCEPTION" capturas/registro.txt | grep -q "$PKG"; check $? "sin cierres"
   grep -A25 "FATAL EXCEPTION" capturas/registro.txt | head -60
-  grep -E " (HomeLoader|HistoryImporter)" capturas/registro.txt | head -40
+  grep -E " (HomeLoader|HistoryImporter|PlaylistImporter|SubscriptionImport|FakeVideos|Player|PopupPlayerUi)" capturas/registro.txt | head -60
   # Las capturas también van al registro, reducidas, para poder verlas sin descargar nada
   python3 -m pip -q install pillow >/dev/null 2>&1
   for f in capturas/*.png; do
@@ -57,20 +64,26 @@ terminar() {
 adb shell settings put global window_animation_scale 0
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
+python3 videosenda/takeout_prueba.py takeout-prueba.zip
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=24 -f lavfi -i sine=frequency=300 -t 120 \
+  -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart video.mp4
+python3 videosenda/servidor_prueba.py video.mp4 >/dev/null 2>&1 &
 # Recién arrancado, el emulador todavía no deja escribir en el almacenamiento
 for _ in $(seq 1 30); do
-  adb push watch-history.json /sdcard/Download/watch-history.json && break
+  adb push watch-history.json takeout-prueba.zip /sdcard/Download/ && break
   sleep 3
 done
 # El selector de archivos solo muestra lo que Android ya registró, y a veces tarda
 for _ in $(seq 1 15); do
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/watch-history.json >/dev/null
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
-  adb shell content query --uri content://media/external/file --projection _display_name | grep -q watch-history.json && break
+  adb shell content query --uri content://media/external/file --projection _display_name | grep -q takeout-prueba.zip && break
   sleep 2
 done
 adb install -r "$APK"; check $? "instalar"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
+adb reverse tcp:8000 tcp:8000
 adb logcat -c
 abrir() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep "$1"; }
 # La primera vez que se abre, la app pone su propio idioma; después se puede cambiar
@@ -84,8 +97,7 @@ hay "Para ti" && hay "Suscripciones" && hay "Listas" && hay "Historial"; check $
 hay "Importar historial de YouTube"; check $? "sin historial, invita a importarlo"
 
 tocar "Importar historial de YouTube" && foto 2-ayuda && tocar "Elegir archivo" 6 && foto 3-archivos \
-  && { hay "watch-history.json" || { tocar "Show roots" 2; tocar "Downloads" 3; }; } \
-  && tocar "watch-history.json" 3; check $? "elegir el archivo"
+  && elegir "watch-history.json"; check $? "elegir el archivo"
 foto 3b-elegido
 for _ in $(seq 1 20); do [ -n "$(titulo)" ] && break; sleep 4; done
 sleep 8
@@ -160,6 +172,58 @@ adb shell cmd uimode night yes; sleep 6
 adb shell am force-stop "$PKG"
 abrir 6
 [ -n "$(titulo)" ]; check $? "al volver a abrir, la portada sale enseguida"
+
+# Un video que sí se puede reproducir, para ver la página completa y el emergente
+adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver"; sleep 3
+tocar "$(titulo)" 6
+foto c1-pregunta-emergente
+tocar "Sí, en ventana" 5; check $? "pregunta una vez por el emergente al salir"
+foto c2-sugeridos
+tiene autoplay_switch; check $? "al abrir un video salen los sugeridos"
+suena; check $? "el video se reproduce"
+adb shell input swipe 540 1700 540 1000 400; sleep 3; foto c3-sugeridos-abajo
+adb shell input swipe 540 1000 540 1700 400; sleep 2
+tocar "Comentarios" 10; foto c4-comentarios
+! tiene autoplay_switch; check $? "la barra abre los comentarios"
+tocar "Comentarios" 3; tiene autoplay_switch; check $? "tocarla otra vez los cierra"
+tocar "Descripción" 3; foto c5-descripcion
+adb shell input keyevent BACK; sleep 3
+tiene autoplay_switch; check $? "«atrás» cierra la descripción y sigue en el video"
+adb shell cmd uimode night no; sleep 6; foto c6-claro
+adb shell cmd uimode night yes; sleep 6
+suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
+adb shell input keyevent HOME; sleep 6
+foto c7-emergente
+adb shell dumpsys window windows | grep -A25 "$PKG" | grep -E 'ty=APPLICATION_OVERLAY|Requested w=' | head -8
+adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena; check $? "al salir sigue en la ventana emergente"
+abrir 5; foto c8-de-vuelta
+adb shell am force-stop "$PKG"
+
+# Listas y suscripciones desde el mismo ZIP
+abrir 6
+adb shell input tap 72 260; sleep 2
+tocar "Ajustes" 3
+tocar "Respaldar y restaurar" 3; foto e1-respaldar
+tocar "Importar listas de YouTube" 3; foto e2-ayuda
+tocar "Elegir archivo" 5; elegir "takeout-prueba.zip" 3; check $? "elegir el ZIP de las listas"
+foto e3-importando
+sleep 20
+adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 2
+tocar "Listas" 4; foto e4-listas
+hay "Ver más tarde" && hay "Favoritos"; check $? "importa las listas del ZIP"
+tocar "Ver más tarde" 5; foto e5-ver-mas-tarde
+pantalla | grep -q "Big Buck Bunny"; check $? "la lista tiene sus videos"
+adb shell input keyevent BACK; sleep 2
+tocar "Suscripciones" 4
+tocar "Más opciones" 2 || tocar "More options" 2
+tocar "Importar desde" 2; tocar "YouTube" 4; foto e6-importar-suscripciones
+tocar "Importar archivo" 5; elegir "takeout-prueba.zip" 3; foto e7-confirmar
+tocar "Aceptar" 2 || tocar "OK" 2
+sleep 25; foto e8-suscripciones
+hay "NASA" && hay "Blender"; check $? "importa las suscripciones del ZIP"
+
+adb shell am force-stop "$PKG"
+abrir 6
 tocar "$(titulo)" 20
 foto c-video-portada
 pantalla | grep -q ':id/detail_'; check $? "abre un video desde la portada"

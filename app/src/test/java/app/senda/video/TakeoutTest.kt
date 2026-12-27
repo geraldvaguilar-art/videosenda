@@ -82,6 +82,45 @@ class TakeoutTest {
     }
 
     @Test
+    fun readsSubscriptionsAfterOtherFiles() {
+        val input = zip(
+            "Takeout/YouTube/listas/listas.csv" to "ID,Título\nPL1,Una",
+            "Takeout/YouTube/suscripciones/suscripciones.csv" to
+                "ID,URL,Título\nUCLA_DiR1FfKNvjuUpBHmylQ,http://www.youtube.com/channel/UCLA_DiR1FfKNvjuUpBHmylQ,\"Uno, dos\"\r\n",
+            "Takeout/YouTube/z.csv" to "a,b"
+        )
+        val subscriptions = Takeout.readSubscriptions(input)
+        assertEquals(listOf("Uno, dos"), subscriptions.map { it.name })
+        assertEquals("https://www.youtube.com/channel/UCLA_DiR1FfKNvjuUpBHmylQ", subscriptions[0].url)
+    }
+
+    @Test
+    fun readsPlaylistsInAnyLanguage() {
+        val input = zip(
+            "Takeout/YouTube/playlists/playlists.csv" to "Playlist ID,Title\nPL1,One",
+            "Takeout/YouTube/playlists/Ver más tarde-vi\u0301deos.csv" to
+                "ID,Hora\nabcdefghij1,2026-12-01T10:20:30+00:00\nabcdefghij2,2026-12-01T10:20:30+00:00\n" +
+                "abcdefghij1,2026-12-02T10:20:30+00:00\n",
+            "Takeout/YouTube/playlists/Old.csv" to
+                "Playlist Id,Title\nPL2,Old\n\nVideo Id,Time Added\nabcdefghij3,2021-01-01 10:00:00 UTC\n",
+            "Takeout/YouTube/video metadata/videos.csv" to "Video ID,Duration\nabcdefghij4,120\n",
+            "Takeout/YouTube/playlists/Empty-videos.csv" to "Video ID,Time\n"
+        )
+        val playlists = Takeout.readPlaylists(input)
+        assertEquals(listOf("Ver más tarde", "Old"), playlists.map { it.name })
+        assertEquals(listOf("abcdefghij1", "abcdefghij2"), playlists[0].videoIds)
+        assertEquals(listOf("abcdefghij3"), playlists[1].videoIds)
+    }
+
+    @Test
+    fun readsQuotesInCsv() {
+        assertEquals(
+            listOf(listOf("a", "b \"c\", d"), listOf("", "e")),
+            Takeout.parseCsv("\uFEFFa,\"b \"\"c\"\", d\"\r\n,e")
+        )
+    }
+
+    @Test
     fun explainsWhyThereIsNoHistory() {
         val html = assertThrows(Takeout.NoHistoryException::class.java) { read("<html></html>".byteInputStream()) }
         assertTrue(html.isHtml)

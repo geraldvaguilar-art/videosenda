@@ -17,5 +17,5 @@ const val NEWPIPE_APPLICATION_ID_NEW = "net.newpipe.app"
 // VideoSenda. The id must never change: Android would treat it as a different app.
 const val VIDEOSENDA_APPLICATION_ID = "app.senda.video"
 const val VIDEOSENDA_APP_NAME = "VideoSenda"
-const val VIDEOSENDA_VERSION_CODE = 2
-const val VIDEOSENDA_VERSION_NAME = "0.2.0"
+const val VIDEOSENDA_VERSION_CODE = 3
+const val VIDEOSENDA_VERSION_NAME = "0.3.0"

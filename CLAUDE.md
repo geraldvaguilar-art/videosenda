@@ -47,7 +47,7 @@ Cada archivo suyo que se toca puede chocar cuando saquen otra versión. Lo nuevo
 
 - `build.yml` compila cada push a `main` y nunca publica solo. Para publicar se lanza a mano con «publicar» marcado, con las novedades en `videosenda/novedades/<versión>.md`.
 - La firma sale de los secretos `KEYSTORE`, `KEYSTORE_PASSWORD`, `KEYSTORE_ENTRY_ALIAS` y `KEYSTORE_ENTRY_PASSWORD`. No es la clave de Senda Launcher. Sin ellos el APK queda sin firmar. Nunca la regeneres. `build.yml` falla si la huella del APK no es la de siempre.
-- `prueba.yml` abre la app en un emulador al subir a la rama `prueba`. YouTube suele bloquear los servidores de GitHub, así que la reproducción se comprueba en un teléfono. Las capturas salen en el registro, en líneas `IMG` en base64.
+- `prueba.yml` abre la app en un emulador al subir a la rama `prueba`. YouTube suele bloquear los servidores de GitHub, así que la reproducción se comprueba en un teléfono. Las capturas salen en el registro, en líneas `IMG` en base64. Para probar el reproductor, `app/src/continuous/` cambia los videos por uno local; no va en la app publicada.
 
 ## La portada «Para ti»
 
@@ -56,9 +56,11 @@ Todo está en `app/src/main/java/app/senda/video/`:
 - `HomeLoader` junta historial y suscripciones, y pide los videos a YouTube, tres a la vez para que no nos bloquee.
 - `Recommender` elige. Es solo cálculo y tiene pruebas: la mitad de canales frecuentes, un tercio relacionados y el resto olvidados, sin repetir canal seguido.
 - `HomeStore` guarda en `videosenda.db`, aparte de la base de datos de NewPipe: historial importado, «No me interesa», canales quitados, lo mostrado y la última portada.
-- `Takeout` lee el historial de Google (JSON o ZIP) y `HistoryImporter` deja elegir el archivo.
+- `Takeout` lee el ZIP de Google: historial, suscripciones y listas. `HistoryImporter` y `PlaylistImporter` dejan elegir el archivo; las suscripciones entran por el importador de NewPipe.
+- `SuggestionsFragment` y `DetailBar` son lo que hay debajo del video: sugeridos primero, y comentarios y descripción en una barra.
+- `PopupSetup` agranda la ventana emergente y pregunta una vez si debe abrirse al salir.
 - `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
 
 ## Pendiente
 
-1. Probar la 0.2.0 en el teléfono del dueño: videos relacionados, segundo plano, ventana flotante e importar los datos de NewPipe y su historial.
+1. Probar la 0.3.0 en el teléfono del dueño con videos de YouTube: sugeridos, comentarios y ventana flotante. Confirmar si el ZIP de Takeout trae «Ver más tarde» y «Videos que me gustan».

@@ -591,10 +591,13 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|center"
             app:elevation="16dp"
-            app:tabBackground="?attr/windowBackground"
+            app:tabBackground="@drawable/detail_bar_button"
             app:tabGravity="fill"
-            app:tabIconTint="?attr/colorAccent"
-            app:tabIndicatorGravity="top" />
+            app:tabIconTint="@color/filter_text"
+            app:tabIndicatorHeight="0dp"
+            app:tabInlineLabel="true"
+            app:tabTextAppearance="@style/DetailBarText"
+            app:tabTextColor="@color/filter_text" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

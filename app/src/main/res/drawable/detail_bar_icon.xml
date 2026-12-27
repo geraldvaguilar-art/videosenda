@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_expand_more" android:state_selected="true" />
+    <item>
+        <rotate
+            android:drawable="@drawable/ic_expand_more"
+            android:fromDegrees="180"
+            android:toDegrees="180" />
+    </item>
+</selector>

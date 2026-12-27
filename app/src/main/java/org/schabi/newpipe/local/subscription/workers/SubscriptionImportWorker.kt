@@ -21,6 +21,9 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import app.senda.video.Takeout
+import app.senda.video.YOUTUBE_ID
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.asFlow
@@ -145,6 +148,13 @@ class SubscriptionImportWorker(
                     StoredFileHelper(context, input.url.toUri(), DEFAULT_MIME).let { fileHelper ->
                         SharpInputStream(fileHelper.getStream()).use { stream ->
                             val contentType = getInputStreamContentType(fileHelper)
+
+                            // The extractor only looks at the first CSV file of the ZIP
+                            if (input.serviceId == YOUTUBE_ID && "zip" in contentType) {
+                                return@use Takeout.readSubscriptions(stream)
+                                    .ifEmpty { throw IOException("No subscriptions in the ZIP") }
+                                    .map { SubscriptionItem(input.serviceId, it.url, it.name) }
+                            }
 
                             NewPipe.getService(input.serviceId).subscriptionExtractor
                                 .fromInputStream(stream, contentType)

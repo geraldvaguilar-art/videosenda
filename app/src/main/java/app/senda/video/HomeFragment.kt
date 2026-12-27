@@ -5,6 +5,7 @@
 
 package app.senda.video
 
+import android.content.res.Resources
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -56,7 +57,7 @@ class HomeFragment :
         )
         val adapter = HomeAdapter(this)
         val loading = LoadingAdapter()
-        val columns = (resources.configuration.screenWidthDp / COLUMN_DP).coerceAtLeast(1)
+        val columns = columns(resources)
         binding.videos.layoutManager = GridLayoutManager(requireContext(), columns).apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                 override fun getSpanSize(position: Int) = if (position < header.itemCount) columns else 1
@@ -174,11 +175,12 @@ class HomeFragment :
             .show()
     }
 
-    private companion object {
-        const val NEAR_THE_TOP = 8
-        const val UNDO_MILLIS = 7000
+    companion object {
+        private const val NEAR_THE_TOP = 8
+        private const val UNDO_MILLIS = 7000
+        private const val COLUMN_DP = 360
 
         /** Two videos side by side need a tablet or the phone on its side. */
-        const val COLUMN_DP = 360
+        fun columns(resources: Resources): Int = (resources.configuration.screenWidthDp / COLUMN_DP).coerceAtLeast(1)
     }
 }
