@@ -67,8 +67,8 @@ adb shell settings put global window_animation_scale 0
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
 python3 videosenda/takeout_prueba.py takeout-prueba.zip
-ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=24 -f lavfi -i sine=frequency=300 -t 180 \
-  -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart video.mp4
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=320x180:rate=24 -f lavfi -i sine=frequency=300 -t 180 \
+  -c:v mpeg4 -q:v 4 -c:a aac -movflags +faststart video.mp4
 python3 videosenda/servidor_prueba.py video.mp4 >/dev/null 2>&1 &
 # Recién arrancado, el emulador todavía no deja escribir en el almacenamiento
 for _ in $(seq 1 30); do
@@ -179,6 +179,7 @@ adb shell am force-stop "$PKG"
 abrir 6
 [ -n "$(titulo)" ]; check $? "al volver a abrir, la portada sale enseguida"
 tocar "$(titulo)" 20
+tocar "No" 2 # la pregunta del emergente
 foto c-video-portada
 pantalla | grep -q ':id/detail_'; check $? "abre un video desde la portada"
 adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=jNQXAC9IVRw" -p "$PKG"
