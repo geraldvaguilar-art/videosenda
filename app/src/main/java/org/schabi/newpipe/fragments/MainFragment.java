@@ -261,9 +261,10 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             final ColorStateList colors = HomeSetup.getBottomBarColors(iconColor);
             tabLayout.setTabIconTint(colors);
             tabLayout.setTabTextColors(colors);
-            tabLayout.setSelectedTabIndicatorColor(Color.TRANSPARENT);
+            tabLayout.setSelectedTabIndicatorHeight(0);
         } else {
             tabLayout.setTabIconTint(ColorStateList.valueOf(iconColor));
+            tabLayout.setSelectedTabIndicatorHeight(-1); // the default one
             tabLayout.setSelectedTabIndicatorColor(iconColor);
         }
         updateTabsIconAndDescription();

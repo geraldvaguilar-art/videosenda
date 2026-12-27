@@ -27,7 +27,7 @@ for nodo in re.findall(r"<node [^>]*>", xml):
 hay() { [ -n "$(centro "$1")" ]; }
 tocar() {
   local punto=""
-  for _ in 1 2 3 4 5 6; do
+  for _ in 1 2 3; do
     punto=$(centro "$1")
     [ -n "$punto" ] && break
     sleep 3
@@ -47,16 +47,21 @@ adb push watch-history.json /sdcard/Download/watch-history.json
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
 adb install -r "$APK"; check $? "instalar"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
-adb shell cmd locale set-app-locales "$PKG" --locales es-CR
 adb logcat -c
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-sleep 20
+abrir() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep "$1"; }
+# La primera vez que se abre, la app pone su propio idioma; después se puede cambiar
+abrir 12
+adb shell am force-stop "$PKG"
+adb shell cmd locale set-app-locales "$PKG" --user 0 --locales es-CR
+adb shell cmd locale get-app-locales "$PKG" --user 0
+abrir 10
 foto 1-vacia
 hay "Para ti" && hay "Suscripciones" && hay "Listas" && hay "Historial"; check $? "barra inferior con las cuatro pestañas"
 hay "Importar historial de YouTube"; check $? "sin historial, invita a importarlo"
 
 tocar "Importar historial de YouTube" && foto 2-ayuda && tocar "Elegir archivo" 6 && foto 3-archivos \
   && tocar "watch-history.json" 3; check $? "elegir el archivo"
+foto 3b-elegido
 for _ in $(seq 1 20); do [ -n "$(titulo)" ] && break; sleep 4; done
 sleep 8
 foto 4-portada
@@ -86,11 +91,14 @@ adb shell cmd uimode night no; sleep 6; foto b-claro
 adb shell cmd uimode night yes; sleep 6
 
 adb shell am force-stop "$PKG"
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1; sleep 8
+abrir 6
 [ -n "$(titulo)" ]; check $? "al volver a abrir, la portada sale enseguida"
+tocar "$(titulo)" 20
+foto c-video-portada
+hay "Para ti"; [ $? = 1 ]; check $? "abre un video desde la portada"
 adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=jNQXAC9IVRw" -p "$PKG"
-sleep 25
-foto c-video
+sleep 15
+foto d-enlace
 [ -n "$(adb shell pidof "$PKG")" ]; check $? "abre un enlace sin cerrarse"
 adb logcat -d > capturas/registro.txt
 ! grep -A3 "FATAL EXCEPTION" capturas/registro.txt | grep -q "$PKG"; check $? "sin cierres"
