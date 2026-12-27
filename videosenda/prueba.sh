@@ -40,11 +40,31 @@ tocar() {
 # El título del primer video de la portada
 titulo() { pantalla | grep -oP 'text="[^"]*" resource-id="[^"]*:id/title"' | head -1 | cut -d'"' -f2; }
 
+terminar() {
+  adb logcat -d > capturas/registro.txt
+  ! grep -A3 "FATAL EXCEPTION" capturas/registro.txt | grep -q "$PKG"; check $? "sin cierres"
+  grep -A25 "FATAL EXCEPTION" capturas/registro.txt | head -60
+  grep -E " (HomeLoader|HistoryImporter)" capturas/registro.txt | head -40
+  # Las capturas también van al registro, reducidas, para poder verlas sin descargar nada
+  python3 -m pip -q install pillow >/dev/null 2>&1
+  for f in capturas/*.png; do
+    python3 -c "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((540, 1200)); i.save(sys.argv[2], quality=70)" "$f" "${f%.png}.jpg" \
+      && base64 -w 4000 "${f%.png}.jpg" | sed "s|^|IMG $(basename "$f" .png) |"
+  done
+  exit $MAL
+}
+
 adb shell settings put global window_animation_scale 0
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
 adb push watch-history.json /sdcard/Download/watch-history.json
-adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
+# El selector de archivos solo muestra lo que Android ya registró, y a veces tarda
+for _ in $(seq 1 15); do
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/watch-history.json >/dev/null
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
+  adb shell content query --uri content://media/external/file --projection _display_name | grep -q watch-history.json && break
+  sleep 2
+done
 adb install -r "$APK"; check $? "instalar"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 adb logcat -c
@@ -60,6 +80,7 @@ hay "Para ti" && hay "Suscripciones" && hay "Listas" && hay "Historial"; check $
 hay "Importar historial de YouTube"; check $? "sin historial, invita a importarlo"
 
 tocar "Importar historial de YouTube" && foto 2-ayuda && tocar "Elegir archivo" 6 && foto 3-archivos \
+  && { hay "watch-history.json" || { tocar "Show roots" 2; tocar "Downloads" 3; }; } \
   && tocar "watch-history.json" 3; check $? "elegir el archivo"
 foto 3b-elegido
 for _ in $(seq 1 20); do [ -n "$(titulo)" ] && break; sleep 4; done
@@ -68,6 +89,8 @@ foto 4-portada
 PRIMERO=$(titulo)
 echo "Primer video: $PRIMERO"
 [ -n "$PRIMERO" ]; check $? "la portada tiene videos"
+# Sin videos no hay nada más que probar
+[ -n "$PRIMERO" ] || terminar
 
 adb shell input swipe 540 700 540 700 1200; sleep 3
 foto 5-menu
@@ -140,14 +163,4 @@ adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/wat
 sleep 15
 foto d-enlace
 [ -n "$(adb shell pidof "$PKG")" ]; check $? "abre un enlace sin cerrarse"
-adb logcat -d > capturas/registro.txt
-! grep -A3 "FATAL EXCEPTION" capturas/registro.txt | grep -q "$PKG"; check $? "sin cierres"
-grep -A25 "FATAL EXCEPTION" capturas/registro.txt | head -60
-grep -E " (HomeLoader|HistoryImporter)" capturas/registro.txt | head -40
-# Las capturas también van al registro, reducidas, para poder verlas sin descargar nada
-python3 -m pip -q install pillow >/dev/null 2>&1
-for f in capturas/*.png; do
-  python3 -c "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((540, 1200)); i.save(sys.argv[2], quality=70)" "$f" "${f%.png}.jpg" \
-    && base64 -w 4000 "${f%.png}.jpg" | sed "s|^|IMG $(basename "$f" .png) |"
-done
-exit $MAL
+terminar
