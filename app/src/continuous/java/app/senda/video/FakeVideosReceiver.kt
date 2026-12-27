@@ -25,7 +25,8 @@ import org.schabi.newpipe.util.InfoCache
 class FakeVideosReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val videos = HomeStore.get(context).home().take(20)
-        videos.forEach { video ->
+        var links = 0
+        fun put(video: Video) {
             val info = StreamInfo(YOUTUBE_ID, video.url, video.url, StreamType.VIDEO_STREAM, video.id, video.title, 0)
             info.duration = 180
             info.viewCount = video.views
@@ -37,7 +38,7 @@ class FakeVideosReceiver : BroadcastReceiver() {
             info.videoStreams = listOf(
                 VideoStream.Builder()
                     .setId("18")
-                    .setContent("http://127.0.0.1:8000/video.mp4", true)
+                    .setContent("http://127.0.0.1:8000/video.mp4?v=$links", true)
                     .setIsVideoOnly(false)
                     .setResolution("360p")
                     .setMediaFormat(MediaFormat.MPEG_4)
@@ -45,6 +46,12 @@ class FakeVideosReceiver : BroadcastReceiver() {
                     .build()
             )
             InfoCache.getInstance().putInfo(YOUTUBE_ID, video.url, info, InfoCache.Type.STREAM)
+        }
+        videos.forEach(::put)
+        // The server refuses the old links when asked to, so new ones are needed
+        StreamRetry.forget = { url ->
+            links++
+            videos.find { it.url == url }?.let(::put)
         }
         Log.i("FakeVideos", "${videos.size} videos")
     }

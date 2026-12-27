@@ -82,6 +82,7 @@ import com.google.android.exoplayer2.trackselection.MappingTrackSelector;
 import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter;
 import com.google.android.exoplayer2.video.VideoSize;
 
+import app.senda.video.StreamRetry;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -1553,6 +1554,12 @@ public final class Player implements PlaybackListener, Listener {
 
         saveStreamProgressState();
         boolean isCatchableException = false;
+
+        if (!exoPlayerIsNull()
+                && StreamRetry.prepare(error, playQueue, simpleExoPlayer.getCurrentPosition())) {
+            reloadPlayQueueManager();
+            return;
+        }
 
         switch (error.errorCode) {
             case ERROR_CODE_BEHIND_LIVE_WINDOW:

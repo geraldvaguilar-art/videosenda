@@ -61,6 +61,7 @@ Todo está en `app/src/main/java/app/senda/video/`:
 - `Autoplay` pone el primer sugerido al terminar un video.
 - `PopupSetup` agranda la ventana emergente y pregunta una vez si debe abrirse al salir.
 - `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
+- `StreamRetry` pide enlaces nuevos cuando YouTube responde 403 a mitad de un video. Es provisional: revísalo cuando NewPipe cierre su issue 13824.
 
 ## Pendiente
 

@@ -25,11 +25,18 @@ for nodo in re.findall(r"<node [^>]*>", xml):
 ' "$1"
 }
 hay() { [ -n "$(centro "$1")" ]; }
+# A veces se cuelga el lanzador del emulador y su aviso tapa la app
+despejar() {
+  local punto; punto=$(centro Wait)
+  # shellcheck disable=SC2086
+  [ -z "$punto" ] || { echo "Aviso del emulador"; adb shell input tap $punto; sleep 3; }
+}
 tocar() {
   local punto=""
   for _ in 1 2 3; do
     punto=$(centro "$1")
     [ -n "$punto" ] && break
+    despejar
     sleep 3
   done
   if [ -z "$punto" ]; then echo "No aparece: $1"; return 1; fi
@@ -44,6 +51,7 @@ elegir() {
 }
 tiene() { pantalla | grep -q ":id/$1\""; }
 suena() { adb shell dumpsys media_session | grep -A12 "$PKG" | grep -qE 'state=(PLAYING|3)|state=PlaybackState \{state=(PLAYING|3)'; }
+posicion() { adb shell dumpsys media_session | grep -A12 "$PKG" | grep -oP ' position=\K[0-9]+' | head -1 | sed 's/^$/0/'; }
 detalle() { pantalla | grep -oP 'text="[^"]*" resource-id="[^"]*:id/detail_video_title_view"' | head -1 | cut -d'"' -f2; }
 # El título del primer video de la portada
 titulo() { pantalla | grep -oP 'text="[^"]*" resource-id="[^"]*:id/title"' | head -1 | cut -d'"' -f2; }
@@ -93,7 +101,7 @@ abrir 12
 adb shell am force-stop "$PKG"
 adb shell cmd locale set-app-locales "$PKG" --user 0 --locales es-CR
 adb shell cmd locale get-app-locales "$PKG" --user 0
-abrir 10
+abrir 10; despejar
 foto 1-vacia
 hay "Para ti" && hay "Suscripciones" && hay "Listas" && hay "Historial"; check $? "barra inferior con las cuatro pestañas"
 hay "Importar historial de YouTube"; check $? "sin historial, invita a importarlo"
@@ -200,7 +208,6 @@ foto c2-sugeridos
 ! hay "Transmisiones relacionadas"; check $? "la barra solo tiene comentarios y descripción"
 tiene autoplay_switch; check $? "al abrir un video salen los sugeridos"
 suena; check $? "el video se reproduce"
-VISTO=$(detalle)
 adb shell input swipe 540 1700 540 1000 400; sleep 3; foto c3-sugeridos-abajo
 adb shell input swipe 540 1000 540 1700 400; sleep 2
 tocar "Comentarios" 10; foto c4-comentarios
@@ -218,7 +225,24 @@ foto c7-emergente
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -E 'ty=APPLICATION_OVERLAY|Requested w=' | head -8
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena; check $? "al salir sigue en la ventana emergente"
 abrir 5; foto c8-de-vuelta
-for _ in $(seq 1 40); do [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && break; sleep 5; done
+fi
+
+if parte corte; then
+adb shell am force-stop "$PKG"; abrir 6
+adb reverse tcp:8000 tcp:8000
+adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver"; sleep 3
+tocar "$(titulo)" 6
+tocar "No" 4
+suena; check $? "el video se reproduce"
+VISTO=$(detalle)
+# YouTube deja de aceptar los enlaces a mitad del video
+ANTES=$(posicion); touch negar
+for _ in $(seq 1 100); do adb logcat -d -s StreamRetry | grep 'attempt' && break; sleep 1; done
+sleep 6; foto c2b-tras-el-403
+echo "Segundo: antes $ANTES, después $(posicion)"
+adb logcat -d -s StreamRetry | grep -q 'attempt' && suena && [ "$(detalle)" = "$VISTO" ] && [ "$(posicion)" -gt "$ANTES" ]
+check $? "si YouTube corta el video, sigue solo donde iba"
+for _ in $(seq 1 50); do [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && break; sleep 5; done
 echo "Primero: $VISTO. Después: $(detalle)"
 [ -n "$(detalle)" ] && [ "$(detalle)" != "$VISTO" ] && suena; check $? "al terminar empieza el siguiente"
 foto c9-siguiente
