@@ -10,12 +10,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:background="?attr/colorPrimary"
+        android:background="?attr/toolbar_color"
         app:tabRippleColor="@color/white"
         app:tabIconTint="@color/white"
         app:tabIndicatorColor="@color/white"
         app:tabGravity="fill"
-        app:tabMinWidth="60dp" />
+        app:tabMinWidth="60dp"
+        app:tabPaddingEnd="2dp"
+        app:tabPaddingStart="2dp"
+        app:tabTextAppearance="@style/BottomBarText" />
 
     <androidx.viewpager.widget.ViewPager
         android:id="@+id/pager"

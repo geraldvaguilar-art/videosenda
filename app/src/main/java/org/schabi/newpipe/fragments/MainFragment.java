@@ -33,6 +33,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.google.android.material.tabs.TabLayout;
 
+import app.senda.video.HomeSetup;
 import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.FragmentMainBinding;
@@ -210,12 +211,16 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
                 final Tab tab = tabsList.get(i);
                 tabToSet.setIcon(tab.getTabIconRes(requireContext()));
                 tabToSet.setContentDescription(tab.getTabName(requireContext()));
+                tabToSet.setText(mainTabsPositionBottom
+                        ? HomeSetup.getLabel(tab, requireContext()) : null);
             }
         }
     }
 
     private void updateTitleForTab(final int tabPosition) {
-        setTitle(tabsList.get(tabPosition).getTabName(requireContext()));
+        final Tab tab = tabsList.get(tabPosition);
+        setTitle(tab instanceof Tab.ParaTiTab ? getString(R.string.app_name)
+                : tab.getTabName(requireContext()));
     }
 
     public void commitPlaylistTabs() {
@@ -246,14 +251,22 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         // change the background and icon color of the tab layout:
         // service-colored at the top, app-background-colored at the bottom
         tabLayout.setBackgroundColor(ThemeHelper.resolveColorFromAttr(requireContext(),
-                bottom ? android.R.attr.windowBackground : R.attr.colorPrimary));
+                bottom ? android.R.attr.windowBackground : R.attr.toolbar_color));
 
         @ColorInt final int iconColor = bottom
                 ? ThemeHelper.resolveColorFromAttr(requireContext(), android.R.attr.colorAccent)
                 : Color.WHITE;
         tabLayout.setTabRippleColor(ColorStateList.valueOf(iconColor).withAlpha(32));
-        tabLayout.setTabIconTint(ColorStateList.valueOf(iconColor));
-        tabLayout.setSelectedTabIndicatorColor(iconColor);
+        if (bottom) {
+            final ColorStateList colors = HomeSetup.getBottomBarColors(iconColor);
+            tabLayout.setTabIconTint(colors);
+            tabLayout.setTabTextColors(colors);
+            tabLayout.setSelectedTabIndicatorColor(Color.TRANSPARENT);
+        } else {
+            tabLayout.setTabIconTint(ColorStateList.valueOf(iconColor));
+            tabLayout.setSelectedTabIndicatorColor(iconColor);
+        }
+        updateTabsIconAndDescription();
     }
 
     @Override

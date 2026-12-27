@@ -9,6 +9,7 @@ package org.schabi.newpipe.local.history
 import android.content.Context
 import androidx.preference.PreferenceManager
 import androidx.room3.withWriteTransaction
+import app.senda.video.HomeLoader
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Maybe
@@ -39,7 +40,7 @@ import org.schabi.newpipe.local.feed.FeedViewModel
 import org.schabi.newpipe.player.playqueue.PlayQueueItem
 import org.schabi.newpipe.util.ExtractorHelper
 
-class HistoryRecordManager(context: Context) {
+class HistoryRecordManager(private val context: Context) {
 
     private val database = NewPipeDatabase.getInstance(context)
     private val streamTable = database.streamDAO()
@@ -123,6 +124,7 @@ class HistoryRecordManager(context: Context) {
 
         val currentTime = OffsetDateTime.now(ZoneOffset.UTC)
         return rxMaybe(Dispatchers.IO) {
+            HomeLoader.onViewed(context, info)
             database.withWriteTransaction {
                 val streamId = streamTable.upsert(StreamEntity(info))
                 val latestEntry = streamHistoryTable.getLatestEntry(streamId)

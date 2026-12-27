@@ -1,11 +1,12 @@
 # VideoSenda
 
-App de código abierto para ver videos en Android, basada en [NewPipe](https://github.com/TeamNewPipe/NewPipe). El objetivo es agregarle una portada con videos elegidos según lo que ves, calculada en tu propio teléfono y sin vincular ninguna cuenta.
+App de código abierto para ver videos en Android, basada en [NewPipe](https://github.com/TeamNewPipe/NewPipe). Le agrega una portada con videos elegidos según lo que ves, calculada en tu propio teléfono y sin vincular ninguna cuenta.
 
-**Está en desarrollo.** La portada llegará en la 0.2.0. Las versiones publicadas están en [Releases](https://github.com/geraldvaguilar-art/VideoSenda/releases).
+Las versiones publicadas están en [Releases](https://github.com/geraldvaguilar-art/VideoSenda/releases).
 
 ## En qué se diferencia de NewPipe
 
+- Se abre en «Para ti»: videos nuevos de los canales que más ves, relacionados con lo que miras y de canales que tenías olvidados. Puedes importar tu historial de YouTube desde Google Takeout.
 - Nombre, icono e identificador propios (`app.senda.video`), así que se puede instalar junto a NewPipe.
 - Los informes de error no se envían al equipo de NewPipe.
 - No busca actualizaciones de NewPipe ni muestra sus avisos.

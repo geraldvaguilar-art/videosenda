@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment;
 import com.grack.nanojson.JsonObject;
 import com.grack.nanojson.JsonStringWriter;
 
+import app.senda.video.HomeFragment;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.LocalItem.LocalItemType;
 import org.schabi.newpipe.error.ErrorInfo;
@@ -165,7 +166,8 @@ public abstract class Tab {
         KIOSK(new KioskTab()),
         CHANNEL(new ChannelTab()),
         PLAYLIST(new PlaylistTab()),
-        FEEDGROUP(new FeedGroupTab());
+        FEEDGROUP(new FeedGroupTab()),
+        PARA_TI(new ParaTiTab());
 
         private final Tab tab;
 
@@ -206,6 +208,35 @@ public abstract class Tab {
         @Override
         public BlankFragment getFragment(final Context context) {
             return new BlankFragment();
+        }
+    }
+
+    /**
+     * The home screen of VideoSenda.
+     */
+    public static class ParaTiTab extends Tab {
+        // Far from the ids of NewPipe, so that the ones it adds will not be the same
+        public static final int ID = 1000;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.para_ti);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_home;
+        }
+
+        @Override
+        public HomeFragment getFragment(final Context context) {
+            return new HomeFragment();
         }
     }
 

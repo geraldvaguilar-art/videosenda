@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What VideoSenda adds to NewPipe -->
+    <string name="import_youtube_history_key" translatable="false">import_youtube_history</string>
+
+    <string name="para_ti">For you</string>
+    <string name="tab_lists">Playlists</string>
+    <string name="para_ti_empty">Videos chosen for you will appear here. Subscribe to a few channels, watch something, or bring your YouTube history.</string>
+    <string name="para_ti_no_videos">There are no new videos for now. Pull down to try again.</string>
+    <string name="para_ti_not_updated">Could not look for new videos</string>
+    <string name="not_interested">Not interested</string>
+    <string name="not_interested_done">You will see less like this</string>
+    <string name="import_youtube_history">Import YouTube history</string>
+    <string name="import_youtube_history_summary">From a Google Takeout file, to choose the videos on the home screen</string>
+    <string name="import_youtube_history_help">1. Go to takeout.google.com and select only YouTube.\n2. In «Multiple formats», change the history from HTML to JSON.\n3. Download the file and choose it here. Both the ZIP and watch-history.json work.\n\nThe history is only used on this phone.</string>
+    <string name="choose_file">Choose file</string>
+    <string name="importing_history">Importing your history…</string>
+    <string name="history_is_html">That history is in HTML. Request it again from Google in JSON format.</string>
+    <string name="history_not_found">There is no YouTube history in that file</string>
+    <string name="history_not_read">Could not read that file</string>
+    <plurals name="history_imported">
+        <item quantity="one">%d video added</item>
+        <item quantity="other">%d videos added</item>
+    </plurals>
+
+    <style name="BottomBarText" parent="TextAppearance.AppCompat.Caption">
+        <item name="android:textSize">11sp</item>
+        <item name="textAllCaps">false</item>
+    </style>
+</resources>

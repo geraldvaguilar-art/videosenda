@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="para_ti">Para ti</string>
+    <string name="tab_lists">Listas</string>
+    <string name="para_ti_empty">Aquí aparecerán videos elegidos para ti. Suscríbete a algunos canales, mira algo o trae tu historial de YouTube.</string>
+    <string name="para_ti_no_videos">Por ahora no hay videos nuevos. Desliza hacia abajo para volver a buscar.</string>
+    <string name="para_ti_not_updated">No se pudieron buscar videos nuevos</string>
+    <string name="not_interested">No me interesa</string>
+    <string name="not_interested_done">Verás menos videos así</string>
+    <string name="import_youtube_history">Importar historial de YouTube</string>
+    <string name="import_youtube_history_summary">Desde un archivo de Google Takeout, para elegir los videos de la portada</string>
+    <string name="import_youtube_history_help">1. Entra en takeout.google.com y marca solo YouTube.\n2. En «Varios formatos», cambia el historial de HTML a JSON.\n3. Descarga el archivo y elígelo aquí. Sirve tanto el ZIP como watch-history.json.\n\nEl historial solo se usa en este teléfono.</string>
+    <string name="choose_file">Elegir archivo</string>
+    <string name="importing_history">Importando tu historial…</string>
+    <string name="history_is_html">Ese historial está en HTML. Pídelo otra vez a Google en formato JSON.</string>
+    <string name="history_not_found">En ese archivo no hay historial de YouTube</string>
+    <string name="history_not_read">No se pudo leer ese archivo</string>
+    <plurals name="history_imported">
+        <item quantity="one">%d video agregado</item>
+        <item quantity="many">%d de videos agregados</item>
+        <item quantity="other">%d videos agregados</item>
+    </plurals>
+</resources>

@@ -16,9 +16,9 @@ App de Android para ver videos, basada en NewPipe (GPL-3.0). Habla con el dueño
 
 Trabaja de corrido, sin pedir permiso en cada paso. Pregunta solo si hay que borrar algo, tocar la clave o decidir algo importante.
 
-**Primera versión (0.1.0):** dale al dueño el enlace del APK firmado para que lo pruebe en su teléfono. No la publiques hasta que diga que los videos se reproducen bien.
+**Primera versión publicada (0.2.0):** la 0.1.0 no se publicó porque el dueño quiere que la primera salga ya con la portada nueva completa.
 
-**Desde la segunda versión:**
+**En cada versión:**
 
 1. Dile qué vas a cambiar y espera a que elija. Con eso ya tienes su permiso para publicarla si pasa las pruebas.
 2. Haz los cambios, compila y prueba en el emulador. Mira las capturas y corrige lo que falle.
@@ -49,9 +49,17 @@ Cada archivo suyo que se toca puede chocar cuando saquen otra versión. Lo nuevo
 - La firma sale de los secretos `KEYSTORE`, `KEYSTORE_PASSWORD`, `KEYSTORE_ENTRY_ALIAS` y `KEYSTORE_ENTRY_PASSWORD`. No es la clave de Senda Launcher. Sin ellos el APK queda sin firmar. Nunca la regeneres. `build.yml` falla si la huella del APK no es la de siempre.
 - `prueba.yml` abre la app en un emulador al subir a la rama `prueba`. YouTube suele bloquear los servidores de GitHub, así que la reproducción se comprueba en un teléfono. Las capturas salen en el registro, en líneas `IMG` en base64.
 
+## La portada «Para ti»
+
+Todo está en `app/src/main/java/app/senda/video/`:
+
+- `HomeLoader` junta historial y suscripciones, y pide los videos a YouTube, tres a la vez para que no nos bloquee.
+- `Recommender` elige. Es solo cálculo y tiene pruebas: la mitad de canales frecuentes, un tercio relacionados y el resto olvidados, sin repetir canal seguido.
+- `HomeStore` guarda en `videosenda.db`, aparte de la base de datos de NewPipe: historial importado, «No me interesa», lo mostrado y la última portada.
+- `Takeout` lee el historial de Google (JSON o ZIP) y `HistoryImporter` deja elegir el archivo.
+- `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
+
 ## Pendiente
 
-1. Probar la 0.1.0 en el teléfono del dueño: reproducción, segundo plano, ventana flotante e importar los datos de NewPipe.
-2. Importar el historial de Google Takeout (JSON), en una base de datos aparte de la de NewPipe.
-3. Elegir los videos: canales frecuentes, relacionados y temas olvidados, sin repetir canal seguido.
-4. Pestaña «Para ti» con miniaturas a todo el ancho, «No me interesa» y actualización al deslizar.
+1. Probar la 0.2.0 en el teléfono del dueño: videos relacionados, segundo plano, ventana flotante e importar los datos de NewPipe y su historial.
+2. Si acepta: elegir también que no salga un canal entero.

@@ -21,6 +21,7 @@ import androidx.preference.PreferenceManager;
 
 import com.grack.nanojson.JsonParserException;
 
+import app.senda.video.HistoryImporter;
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
@@ -56,12 +57,14 @@ public class BackupRestoreSettingsFragment extends BasePreferenceFragment {
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                     this::requestExportPathResult);
     private SubscriptionsImportExportHelper importExportHelper;
+    private HistoryImporter historyImporter;
 
 
     @Override
     public void onAttach(@NonNull final Context context) {
         super.onAttach(context);
         importExportHelper = new SubscriptionsImportExportHelper(this);
+        historyImporter = new HistoryImporter(this, () -> { });
     }
 
     @Override
@@ -140,6 +143,11 @@ public class BackupRestoreSettingsFragment extends BasePreferenceFragment {
             return true;
         });
 
+        requirePreference(R.string.import_youtube_history_key)
+                .setOnPreferenceClickListener(preference -> {
+                    historyImporter.start();
+                    return true;
+                });
     }
 
     private void requestExportPathResult(final ActivityResult result) {

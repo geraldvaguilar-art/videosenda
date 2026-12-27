@@ -1,0 +1,151 @@
+/*
+ * SPDX-FileCopyrightText: 2026 VideoSenda contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package app.senda.video
+
+import android.content.Context
+import android.util.Log
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import org.schabi.newpipe.NewPipeDatabase
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+
+/** Gathers the history and the videos, and prepares the home screen. Not for the main thread. */
+class HomeLoader(context: Context) {
+    private val context = context.applicationContext
+    private val store = HomeStore.get(context)
+
+    class Result(val videos: List<Video>, val hasTastes: Boolean)
+
+    fun load(): Result {
+        val subscriptions = subscriptions()
+        val watches = watchesHere() + store.importedHistory()
+
+        val recommender = Recommender(System.currentTimeMillis())
+        val tastes = recommender.tastes(watches, subscriptions)
+        if (tastes.isEmpty()) return Result(emptyList(), false)
+
+        val frequent = recommender.frequentChannels(tastes)
+        val forgotten = recommender.forgottenChannels(tastes).filter { it !in frequent }
+        val seeds = recommender.seeds(watches).associateWith { store.related(it) }
+        // Those watched here already have their related videos. Asking for the rest is slow, so
+        // only a few each time.
+        val missing = seeds.filterValues { it.isEmpty() }.keys.take(MAX_RELATED_REQUESTS)
+
+        val jobs = frequent.mapIndexed { i, it -> Callable { channelVideos(it, Reason.FREQUENT, older = i % 3 == 0) } } +
+            forgotten.map { Callable { channelVideos(it, Reason.FORGOTTEN, older = false) } } +
+            missing.map { Callable { fetchRelated(it) } }
+        val (found, errors) = runAll(jobs)
+
+        val candidates = found + seeds.values.filter { it.isNotEmpty() }
+        if (candidates.all { it.isEmpty() } && errors.isNotEmpty()) throw errors.first()
+
+        val avatars = subscriptions.associate { channelKey(it.url, it.name) to it.avatar }
+        val videos = recommender.choose(
+            candidates = candidates,
+            tastes = tastes,
+            watchedIds = watches.mapTo(HashSet()) { it.videoId },
+            hidden = store.hidden(),
+            shown = store.shown()
+        ).map { if (it.avatar == null) it.copy(avatar = avatars[it.channelKey]) else it }
+
+        if (videos.isNotEmpty()) store.saveHome(videos)
+        return Result(videos, true)
+    }
+
+    private fun runAll(jobs: List<Callable<List<Video>>>): Pair<List<List<Video>>, List<Throwable>> {
+        // As few at a time as when NewPipe updates the subscriptions, so that YouTube does not block us
+        val executor = Executors.newFixedThreadPool(PARALLEL_REQUESTS)
+        try {
+            val errors = ArrayList<Throwable>()
+            val found = executor.invokeAll(jobs).mapNotNull { future ->
+                runCatching { future.get() }
+                    .onFailure {
+                        Log.w(TAG, "Could not load part of the home screen", it)
+                        errors.add(it.cause ?: it)
+                    }
+                    .getOrNull()
+            }
+            return found to errors
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    private fun channelVideos(channel: ChannelTaste, reason: Reason, older: Boolean): List<Video> {
+        val service = ServiceList.YouTube
+        val id = service.channelLHFactory.getId(channel.url)
+        val tab = service.channelTabLHFactory.fromQuery(id, listOf(ChannelTabs.VIDEOS), "")
+        val info = ChannelTabInfo.getInfo(service, tab)
+        val items = info.relatedItems.toMutableList()
+        if (older && info.hasNextPage()) {
+            runCatching { items += ChannelTabInfo.getMoreItems(service, tab, info.nextPage).items }
+        }
+        return items
+            .filterIsInstance<StreamInfoItem>()
+            .mapNotNull { Video.from(it) }
+            // The channel may appear with another address, and it must count as the same one
+            .map { it.copy(reason = reason, channelUrl = channel.url, channelName = it.channelName.ifBlank { channel.name }) }
+    }
+
+    private fun fetchRelated(videoId: String): List<Video> {
+        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+        return saveRelated(store, info)
+    }
+
+    private fun subscriptions(): List<Subscription> = NewPipeDatabase.getInstance(context)
+        .subscriptionDAO().getAll().blockingFirst()
+        .filter { it.serviceId == YOUTUBE_ID }
+        .mapNotNull { entity -> entity.url?.let { Subscription(it, entity.name.orEmpty(), entity.avatarUrl) } }
+
+    private fun watchesHere(): List<Watch> = NewPipeDatabase.getInstance(context)
+        .streamHistoryDAO().getStatistics().blockingFirst()
+        .filter { it.streamEntity.serviceId == YOUTUBE_ID }
+        .mapNotNull { entry ->
+            val stream = entry.streamEntity
+            val id = videoId(stream.url) ?: return@mapNotNull null
+            // Without progress it was either finished or not even started; count it as watched
+            val part = if (entry.progressMillis > 0 && stream.duration > 0) {
+                entry.progressMillis / 1000.0 / stream.duration
+            } else {
+                1.0
+            }
+            val weight = if (part < 0.1) 0.2 else 1.0
+            Watch(
+                videoId = id,
+                channelUrl = stream.uploaderUrl,
+                channelName = stream.uploader,
+                time = entry.latestAccessDate.toInstant().toEpochMilli(),
+                weight = weight * entry.watchCount.coerceIn(1, 5)
+            )
+        }
+
+    companion object {
+        private const val TAG = "HomeLoader"
+        private const val PARALLEL_REQUESTS = 3
+        private const val MAX_RELATED_REQUESTS = 3
+
+        private fun saveRelated(store: HomeStore, info: StreamInfo): List<Video> {
+            val videos = info.relatedItems.orEmpty()
+                .filterIsInstance<StreamInfoItem>()
+                .mapNotNull { Video.from(it) }
+                .map { it.copy(reason = Reason.RELATED) }
+            if (videos.isNotEmpty()) videoId(info.url)?.let { store.saveRelated(it, videos) }
+            return videos
+        }
+
+        /** Called when a video is opened: its related ones were loaded anyway. It must never fail. */
+        @JvmStatic
+        fun onViewed(context: Context, info: StreamInfo) {
+            if (info.serviceId != YOUTUBE_ID) return
+            runCatching { saveRelated(HomeStore.get(context), info) }
+                .onFailure { Log.w(TAG, "Could not save the related videos", it) }
+        }
+    }
+}
