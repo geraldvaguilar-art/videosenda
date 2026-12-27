@@ -57,7 +57,11 @@ terminar() {
 adb shell settings put global window_animation_scale 0
 adb shell cmd uimode night yes
 python3 videosenda/historial_prueba.py watch-history.json
-adb push watch-history.json /sdcard/Download/watch-history.json
+# Recién arrancado, el emulador todavía no deja escribir en el almacenamiento
+for _ in $(seq 1 30); do
+  adb push watch-history.json /sdcard/Download/watch-history.json && break
+  sleep 3
+done
 # El selector de archivos solo muestra lo que Android ya registró, y a veces tarda
 for _ in $(seq 1 15); do
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/watch-history.json >/dev/null
