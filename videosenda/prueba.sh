@@ -305,6 +305,7 @@ tocar "Descargar" 4; tocar "Aceptar" 5 || tocar "OK" 5
 adb shell input swipe 540 1290 540 600 200; sleep 1
 tocar "Download" 2; tocar "Videos" 2; tocar "USE THIS FOLDER" 3; foto c8a-carpeta-permiso
 tocar "ALLOW" 6; foto c8a-descargando
+for i in 1 2 3 4 5 6 7 8; do suena && break; sleep 2; done; echo "Suena tras descargar: intento $i"; tail -8 pedidos.txt
 [ "$(adb shell pidof "$PKG")" = "$PROCESO" ]; check $? "descargar con un video en marcha no la cierra"
 ! adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena && tiene detail_video_title_view
 check $? "después de descargar el video sigue en su página"
