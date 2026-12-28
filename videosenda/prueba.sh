@@ -249,6 +249,16 @@ adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OV
 abrir 6; foto c8-de-vuelta
 ! adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena \
   && tiene detail_video_title_view; check $? "al volver, el video sigue en su página"
+# Salir y volver muchas veces, a distintas velocidades: la vista pasa de una ventana a otra
+PROCESO=$(adb shell pidof "$PKG")
+MAIN=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -1 | tr -d '\r')
+for t in 0.1 0.2 0.3 0.4 0.5 0.7 1 1.5 2 3 0.1 0.2 0.3 0.4 0.5 0.7 1 1.5 2 3; do
+  adb shell "input keyevent HOME; sleep $t; am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $MAIN >/dev/null; sleep $t"
+  [ "$(adb shell pidof "$PKG")" = "$PROCESO" ] || { echo "Se cerró con $t s"; break; }
+done
+sleep 4; foto c8a-muchas-veces
+[ "$(adb shell pidof "$PKG")" = "$PROCESO" ]; check $? "salir y volver muchas veces no la cierra"
+suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
 # La que se abre con su botón se queda, para poder ver otras cosas en la app
 tocar "Emergente" 5; adb shell input keyevent HOME; sleep 3; abrir 6; foto c8b-con-su-boton
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY'; check $? "la abierta con su botón se queda"
