@@ -32,6 +32,10 @@ class SuggestionsFragment :
 
     private var binding: FragmentSuggestionsBinding? = null
 
+    private val showTimer: () -> Unit = {
+        (binding?.videos?.adapter as? ConcatAdapter)?.adapters?.first()?.notifyItemChanged(0)
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -60,6 +64,17 @@ class SuggestionsFragment :
         val items = arguments?.let { BundleCompat.getSerializable(it, ITEMS, ArrayList::class.java) }
             as ArrayList<StreamInfoItem>?
         return items.orEmpty().mapNotNull(Video::from).distinctBy { it.id }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SleepTimer.onChange = showTimer
+        showTimer()
+    }
+
+    override fun onPause() {
+        if (SleepTimer.onChange === showTimer) SleepTimer.onChange = null
+        super.onPause()
     }
 
     override fun onDestroyView() {
@@ -101,6 +116,9 @@ class SuggestionsFragment :
             switch.setOnCheckedChangeListener(null)
             switch.isChecked = prefs.getBoolean(key, false)
             switch.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+
+            holder.binding.sleepTimer.text = SleepTimer.label(switch.context)
+            holder.binding.sleepTimer.setOnClickListener { SleepTimer.choose(it.context) }
 
             val dubbing = holder.binding.dubbingSwitch
             val originalKey = switch.context.getString(R.string.prefer_original_audio_key)

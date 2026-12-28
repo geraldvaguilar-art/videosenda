@@ -91,4 +91,11 @@
         <item name="textAllCaps">false</item>
     </style>
     <string name="donate_newpipe">Donate to NewPipe</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_off">Sleep timer: off</string>
+    <string name="sleep_timer_on">Sleep timer: pauses at %s</string>
+    <string name="sleep_timer_on_end">Sleep timer: when this video ends</string>
+    <string name="sleep_timer_none">Off</string>
+    <string name="sleep_timer_minutes">%d minutes</string>
+    <string name="sleep_timer_end">When this video ends</string>
 </resources>

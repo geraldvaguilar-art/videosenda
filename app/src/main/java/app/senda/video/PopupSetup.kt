@@ -12,8 +12,12 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import com.google.android.exoplayer2.C
+import com.google.android.exoplayer2.Player as ExoStates
 import org.schabi.newpipe.R
+import org.schabi.newpipe.extractor.stream.VideoStream
 import org.schabi.newpipe.player.Player
+import org.schabi.newpipe.player.PlayerType
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.util.PermissionHelper
 
@@ -48,6 +52,40 @@ object PopupSetup {
         return opened && shown != null && player?.popupPlayerSelected() == true &&
             !player.exoPlayerIsNull() && shown.equalStreams(player.playQueue)
     }
+
+    /** The video that was playing on its page when it went to the window. */
+    private var fromPage: VideoStream? = null
+
+    /**
+     * Whether the video can go on as it is between its page and the window, instead of loading it
+     * again. If it was opened in the window, the page loads it again with its own quality.
+     */
+    @JvmStatic
+    fun keepsPlaying(player: Player, before: PlayerType): Boolean {
+        val showsVideo = !player.exoPlayerIsNull() &&
+            player.exoPlayer.playbackState != ExoStates.STATE_IDLE &&
+            player.exoPlayer.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+        val stream = player.selectedVideoStream.orElse(null)
+        if (before == PlayerType.MAIN && player.popupPlayerSelected()) {
+            fromPage = stream
+            return showsVideo
+        }
+        return showsVideo && before == PlayerType.POPUP && player.videoPlayerSelected() && stream === fromPage
+    }
+
+    /** Tells the new window or page what the player would only say while loading. */
+    @JvmStatic
+    fun showState(player: Player) {
+        player.playQueue?.let { it.unsetRecovery(it.index) }
+        player.onTracksChanged(player.exoPlayer.currentTracks)
+        player.onVideoSizeChanged(player.exoPlayer.videoSize)
+        player.currentStreamInfo.ifPresent { info -> player.UIs().call { it.onMetadataChanged(info) } }
+        player.changeState(player.currentState)
+    }
+
+    /** Going to where the video already is would make it load. */
+    @JvmStatic
+    fun isAlreadyAt(player: Player, position: Long) = player.exoPlayer.currentPosition - position in -1_000L..5_000L
 
     /** The size that was remembered is forgotten once if it is smaller than the new normal one. */
     fun enlargeOnce(context: Context) {

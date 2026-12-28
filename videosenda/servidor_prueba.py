@@ -53,10 +53,13 @@ class Servidor(http.server.BaseHTTPRequestHandler):
         parte = datos[inicio:fin + 1]
         self.send_response(206 if rango else 200)
         self.send_header("Content-Type", tipo)
+        self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(len(parte)))
         if rango:
             self.send_header("Content-Range", f"bytes {inicio}-{inicio + len(parte) - 1}/{len(datos)}")
         self.end_headers()
+        if self.command == "HEAD":
+            return
         por_segundo = max(len(datos) // SEGUNDOS, 1024)
         try:
             # Medio minuto de golpe y el resto casi al ritmo del video, para poder cortarlo a la mitad
@@ -70,7 +73,7 @@ class Servidor(http.server.BaseHTTPRequestHandler):
         except OSError:
             pass  # el reproductor cierra cuando ya tiene bastante
 
-    do_POST = do_GET
+    do_POST = do_HEAD = do_GET
 
 
 http.server.ThreadingHTTPServer(("127.0.0.1", 8000), Servidor).serve_forever()

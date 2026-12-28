@@ -61,7 +61,8 @@ Todo está en `app/src/main/java/app/senda/video/`:
 - `Takeout` lee el ZIP de Google: historial, suscripciones y listas. `HistoryImporter` y `PlaylistImporter` dejan elegir el archivo; las suscripciones entran por el importador de NewPipe.
 - `SuggestionsFragment` y `DetailBar` son lo que hay debajo del video: sugeridos primero, y comentarios y descripción en una barra.
 - `Autoplay` pone el primer sugerido al terminar un video.
-- `PopupSetup` agranda la ventana emergente y pregunta una vez si debe abrirse al salir.
+- `PopupSetup` agranda la ventana emergente y pregunta una vez si debe abrirse al salir. Al pasar entre la página y la ventana el video sigue sin recargarse (`keepsPlaying`); solo se recarga si la ventana empezó otro video con su propia calidad.
+- `SleepTimer` pausa después de un rato o al terminar el video.
 - `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
 - `Spanish` pone el doblaje al español si existe y, si no, subtítulos en español. YouTube casi nunca dice el idioma del video: se deduce de los subtítulos automáticos y, si no hay, de la descripción.
 - `Colors` y `values/videosenda.xml` tienen los colores: verde `#0F3833` y naranja `#F59C62`, este donde el verde no se distinga (modo oscuro y encima de un video). Lo escrito encima usa `button_text_color`. En rojo solo quedan «En directo» y el corazón.
@@ -70,4 +71,4 @@ Todo está en `app/src/main/java/app/senda/video/`:
 ## Pendiente
 
 1. Probar la 0.3.0 en el teléfono del dueño con videos de YouTube: sugeridos, comentarios y ventana flotante. Confirmar si el ZIP de Takeout trae «Ver más tarde» y «Videos que me gustan».
-2. 0.4.2: al pasar un video a la ventana flotante o de vuelta a su página, el círculo de carga gira unos segundos, porque `Player.handleIntentPost` lo carga otra vez. Evitarlo si se puede; toca la reproducción.
+2. 0.4.2: dar el APK al dueño y no publicarla hasta que confirme. Falta comprobar en un teléfono que una descarga se recupera del 403, porque YouTube bloquea los servidores de GitHub.

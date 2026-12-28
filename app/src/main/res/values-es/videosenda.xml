@@ -54,4 +54,11 @@
         <item quantity="other">%d videos agregados</item>
     </plurals>
     <string name="donate_newpipe">Donar a NewPipe</string>
+    <string name="sleep_timer">Temporizador</string>
+    <string name="sleep_timer_off">Temporizador: apagado</string>
+    <string name="sleep_timer_on">Temporizador: se pausa a las %s</string>
+    <string name="sleep_timer_on_end">Temporizador: al terminar este video</string>
+    <string name="sleep_timer_none">Apagado</string>
+    <string name="sleep_timer_minutes">%d minutos</string>
+    <string name="sleep_timer_end">Al terminar este video</string>
 </resources>

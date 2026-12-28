@@ -259,13 +259,17 @@ tiene autoplay_switch; check $? "«atrás» cierra la descripción y sigue en el
 adb shell cmd uimode night no; sleep 6; foto c6-claro
 adb shell cmd uimode night yes; sleep 6
 suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
+sleep 3; : > pedidos.txt
 adb shell input keyevent HOME; sleep 6
 foto c7-emergente
+[ ! -s pedidos.txt ]; check $? "pasa a la ventana sin cargar otra vez"
 # El botón de cerrarla sale mientras se arrastra
 adb shell input swipe 540 1200 540 1500 4000 & sleep 2; foto c7b-cerrar; wait $!
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -E 'ty=APPLICATION_OVERLAY|Requested w=' | head -8
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena; check $? "al salir sigue en la ventana emergente"
-abrir 6; foto c8-de-vuelta
+ANTES=$(posicion); abrir 6; foto c8-de-vuelta
+[ ! -s pedidos.txt ]; check $? "vuelve a su página sin cargar otra vez"; cat pedidos.txt
+echo "Segundo: antes $ANTES, después $(posicion)"
 ! adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena \
   && tiene detail_video_title_view; check $? "al volver, el video sigue en su página"
 # Salir y volver muchas veces, a distintas velocidades: la vista pasa de una ventana a otra
@@ -304,6 +308,8 @@ tocar "ALLOW" 6; foto c8a-descargando
 [ "$(adb shell pidof "$PKG")" = "$PROCESO" ]; check $? "descargar con un video en marcha no la cierra"
 ! adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena && tiene detail_video_title_view
 check $? "después de descargar el video sigue en su página"
+for _ in $(seq 1 20); do adb shell stat -c %s '/sdcard/Download/Videos/*' | grep -q "^$(stat -c %s video.mp4)" && break; sleep 2; done
+adb shell stat -c %s '/sdcard/Download/Videos/*' | grep -q "^$(stat -c %s video.mp4)"; check $? "la descarga termina completa"
 adb shell ls -la /sdcard/Download/Videos
 suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
 # La que se abre con su botón se queda, para poder ver otras cosas en la app
@@ -358,6 +364,17 @@ suena && grep -q '/en.m4a' pedidos.txt; check $? "el doblaje se apaga y suena el
 grep -q 'tlang=es' pedidos.txt; check $? "sin doblaje salen subtítulos en español"
 : > pedidos.txt; tocar "Doblaje al español" 10; sort pedidos.txt | uniq -c
 suena && ! grep -q subtitulos pedidos.txt; check $? "al encenderlo otra vez se quitan los subtítulos"
+
+# Temporizador
+tocar "Temporizador: apagado" 3; foto f-temporizador
+tocar "15 minutos" 3; foto f-temporizador-puesto
+pantalla | grep -q "Temporizador: se pausa a las"; check $? "el temporizador dice a qué hora se pausa"
+adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver" --es temporizador si; sleep 9
+! suena && hay "Temporizador: apagado"; check $? "el temporizador pausa el video y se apaga"
+adb shell input keyevent MEDIA_PLAY; sleep 3
+tocar "Temporizador: apagado" 3; tocar "Al terminar este video" 3
+VISTO=$(detalle); adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver" --es final si; sleep 14; foto f-temporizador-final
+! suena && [ "$(detalle)" = "$VISTO" ]; check $? "se pausa al terminar el video, sin pasar al siguiente"
 hablado ingles
 suena && grep -q 'tlang=es' pedidos.txt; check $? "un video en inglés lleva subtítulos en español"
 ! tiene dubbing_switch; check $? "sin doblaje no sale su botón"

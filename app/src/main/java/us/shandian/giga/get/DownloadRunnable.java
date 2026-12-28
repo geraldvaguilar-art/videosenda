@@ -128,16 +128,15 @@ public class DownloadRunnable extends Thread {
                     Log.d(TAG, mId + ":position " + block.position + " stopped " + start + "/" + end);
                 }
             } catch (Exception e) {
-                if (!mMission.running || e instanceof ClosedByInterruptException) break;
+                if (!mMission.running || e instanceof ClosedByInterruptException
+                        || mMission.isRecovering()) break;
 
                 if (e instanceof HttpError && ((HttpError) e).statusCode == ERROR_HTTP_FORBIDDEN) {
                     // for youtube streams. The url has expired, recover
                     f.close();
 
-                    if (mId == 1) {
-                        // only the first thread will execute the recovery procedure
-                        mMission.doRecover(ERROR_HTTP_FORBIDDEN);
-                    }
+                    // any thread, because the others may have finished already
+                    mMission.recoverOnce(ERROR_HTTP_FORBIDDEN);
                     return;
                 }
 
@@ -158,7 +157,8 @@ public class DownloadRunnable extends Thread {
             Log.d(TAG, "thread " + mId + " exited from main download loop");
         }
 
-        if (mMission.errCode == DownloadMission.ERROR_NOTHING && mMission.running) {
+        if (mMission.errCode == DownloadMission.ERROR_NOTHING && mMission.running
+                && !mMission.isRecovering()) {
             if (DEBUG) {
                 Log.d(TAG, "no error has happened, notifying");
             }

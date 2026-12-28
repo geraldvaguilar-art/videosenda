@@ -24,6 +24,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import org.schabi.newpipe.extractor.stream.VideoStream
+import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.player.PlayerIntentType
 import org.schabi.newpipe.player.PlayerService
 import org.schabi.newpipe.player.helper.PlayerHolder
@@ -39,6 +40,11 @@ import org.schabi.newpipe.util.image.PreferredImageQuality
 class FakeVideosReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.hasExtra("vuelta")) return returnTwice(context)
+        if (intent.hasExtra("temporizador")) return SleepTimer.pauseIn(5_000)
+        if (intent.hasExtra("final")) {
+            val player = checkNotNull(player().exoPlayer)
+            return player.seekTo(player.duration - 6_000)
+        }
         if (intent.hasExtra("cortos")) {
             val pending = goAsync()
             thread {
@@ -81,10 +87,7 @@ class FakeVideosReceiver : BroadcastReceiver() {
      * it before the window has let go, which is rare but closed the app when leaving it again.
      */
     private fun returnTwice(context: Context) {
-        val holder = PlayerHolder.getInstance()
-        val service = PlayerHolder::class.java.declaredFields.first { it.type == PlayerService::class.java }
-            .apply { isAccessible = true }.get(holder) as PlayerService
-        val player = checkNotNull(service.player)
+        val player = player()
         val main = NavigationHelper.getPlayerIntent(
             context,
             PlayerService::class.java,
@@ -96,6 +99,12 @@ class FakeVideosReceiver : BroadcastReceiver() {
         Thread.sleep(700)
         player.fragmentListener.ifPresent { it.onViewCreated() }
         Log.i("FakeVideos", "returned twice from ${player.playerType}")
+    }
+
+    private fun player(): Player {
+        val service = PlayerHolder::class.java.declaredFields.first { it.type == PlayerService::class.java }
+            .apply { isAccessible = true }.get(PlayerHolder.getInstance()) as PlayerService
+        return checkNotNull(service.player)
     }
 
     /** Fills the home screen with Blender's films, whose license allows showing them in the store. */

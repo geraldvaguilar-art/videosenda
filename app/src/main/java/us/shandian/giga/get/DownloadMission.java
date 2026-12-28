@@ -744,6 +744,11 @@ public class DownloadMission extends Mission {
         };
     }
 
+    /** Recovers the download, unless another of its threads is already doing it. */
+    synchronized void recoverOnce(int errorCode) {
+        if (running && !isRecovering()) doRecover(errorCode);
+    }
+
     private boolean deleteThisFromFile() {
         synchronized (LOCK) {
             boolean res = metadata.delete();

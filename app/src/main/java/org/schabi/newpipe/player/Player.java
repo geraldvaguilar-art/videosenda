@@ -82,6 +82,8 @@ import com.google.android.exoplayer2.trackselection.MappingTrackSelector;
 import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter;
 import com.google.android.exoplayer2.video.VideoSize;
 
+import app.senda.video.PopupSetup;
+import app.senda.video.SleepTimer;
 import app.senda.video.StreamRetry;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
@@ -490,7 +492,10 @@ public final class Player implements PlaybackListener, Listener {
                     == com.google.android.exoplayer2.Player.STATE_IDLE) {
                 simpleExoPlayer.prepare();
             }
-            simpleExoPlayer.seekTo(playQueue.getIndex(), newQueue.getItem().getRecoveryPosition());
+            if (!PopupSetup.isAlreadyAt(this, newQueue.getItem().getRecoveryPosition())) {
+                simpleExoPlayer.seekTo(playQueue.getIndex(),
+                        newQueue.getItem().getRecoveryPosition());
+            }
             simpleExoPlayer.setPlayWhenReady(playWhenReady);
 
         } else if (!exoPlayerIsNull()
@@ -549,13 +554,18 @@ public final class Player implements PlaybackListener, Listener {
 
 
     public void handleIntentPost(final PlayerType oldPlayerType) {
-        if (oldPlayerType != playerType && playQueue != null) {
+        final boolean keepsPlaying = oldPlayerType != playerType
+                && PopupSetup.keepsPlaying(this, oldPlayerType);
+        if (oldPlayerType != playerType && playQueue != null && !keepsPlaying) {
             // If playerType changes from one to another we should reload the player
             // (to disable/enable video stream or to set quality)
             reloadPlayQueueManager();
         }
 
         UIs.call(PlayerUi::setupAfterIntent);
+        if (keepsPlaying) {
+            PopupSetup.showState(this);
+        }
         NavigationHelper.sendPlayerStartedEvent(context);
     }
 
@@ -634,6 +644,7 @@ public final class Player implements PlaybackListener, Listener {
                 .setUsePlatformDiagnostics(false)
                 .build();
         simpleExoPlayer.addListener(this);
+        SleepTimer.attach(simpleExoPlayer);
         simpleExoPlayer.setPlayWhenReady(playOnReady);
         simpleExoPlayer.setSeekParameters(PlayerHelper.getSeekParameters(context));
         simpleExoPlayer.setWakeMode(C.WAKE_MODE_NETWORK);
@@ -678,6 +689,7 @@ public final class Player implements PlaybackListener, Listener {
 
         if (!exoPlayerIsNull()) {
             simpleExoPlayer.removeListener(this);
+            SleepTimer.detach();
             simpleExoPlayer.stop();
             simpleExoPlayer.release();
         }
