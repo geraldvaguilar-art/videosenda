@@ -13,6 +13,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
 import org.schabi.newpipe.player.Player
+import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.util.PermissionHelper
 
 /** The floating window: how big it starts, and whether it opens by itself when leaving the app. */
@@ -28,12 +29,16 @@ object PopupSetup {
         openedOnExit = true
     }
 
-    /** Whether to take the video out of the window, because it only opened when leaving the app. */
+    /**
+     * Whether to take the video out of the window: it only opened when leaving the app, and the page
+     * still shows the same videos ([shown]) and not those of a link that was just opened.
+     */
     @JvmStatic
-    fun shouldReturn(player: Player?): Boolean {
+    fun shouldReturn(player: Player?, shown: PlayQueue?): Boolean {
         val opened = openedOnExit
         openedOnExit = false
-        return opened && player?.popupPlayerSelected() == true && !player.exoPlayerIsNull() && player.playQueue != null
+        return opened && shown != null && player?.popupPlayerSelected() == true &&
+            !player.exoPlayerIsNull() && shown.equalStreams(player.playQueue)
     }
 
     /** The size that was remembered is forgotten once if it is smaller than the new normal one. */

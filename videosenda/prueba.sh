@@ -239,6 +239,13 @@ abrir 6; foto c8-de-vuelta
 # La que se abre con su botón se queda, para poder ver otras cosas en la app
 tocar "Emergente" 5; adb shell input keyevent HOME; sleep 3; abrir 6; foto c8b-con-su-boton
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY'; check $? "la abierta con su botón se queda"
+# Un enlace a otro video, con la ventana abierta al salir
+adb shell am force-stop "$PKG"; abrir 6
+adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver"; sleep 3
+tocar "$(titulo)" 8; adb shell input keyevent HOME; sleep 5
+adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=jNQXAC9IVRw" -p "$PKG"; sleep 12
+foto c8c-otro-enlace
+[ -n "$(adb shell pidof "$PKG")" ] && suena; check $? "abrir otro enlace no corta la ventana"
 fi
 
 if parte corte; then

@@ -39,11 +39,11 @@ jobs:
       - name: Poner el nombre VideoSenda en los textos
         run: python3 videosenda/marca.py
 
-      - name: Pruebas y revisión de estilo
-        run: ./gradlew testDebugUnitTest --stacktrace -DskipFormatKtlint
-
-      - name: Compilar
-        run: ./gradlew assembleRelease --stacktrace
+      # Together, so that Gradle starts once and does them at the same time
+      - name: Pruebas, revisión de estilo y APK
+        run: |
+          ./gradlew testDebugUnitTest assembleRelease --stacktrace -DskipFormatKtlint \
+            -Dorg.gradle.jvmargs="-Xmx5g --add-opens jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED"
 
       - uses: actions/upload-artifact@v7
         with:

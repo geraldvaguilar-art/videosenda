@@ -379,7 +379,7 @@ public final class VideoDetailFragment
 
         activity.sendBroadcast(new Intent(ACTION_VIDEO_FRAGMENT_RESUMED));
 
-        if (PopupSetup.shouldReturn(player)) {
+        if (PopupSetup.shouldReturn(player, playQueue)) {
             setAutoPlay(player.isPlaying());
             player.setRecovery();
             openMainPlayer();

@@ -54,7 +54,8 @@ jobs:
         if: steps.buscar.outputs.run == ''
         run: |
           python3 videosenda/marca.py
-          ./gradlew assembleContinuous --stacktrace
+          ./gradlew assembleContinuous --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx5g --add-opens jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED"
       - uses: actions/upload-artifact@v7
         if: steps.buscar.outputs.run == ''
         with:
