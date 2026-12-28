@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlin.concurrent.thread
 import org.schabi.newpipe.extractor.InfoItem
@@ -23,7 +24,12 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import org.schabi.newpipe.extractor.stream.VideoStream
+import org.schabi.newpipe.player.Player
+import org.schabi.newpipe.player.PlayerIntentType
+import org.schabi.newpipe.player.PlayerService
+import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.util.InfoCache
+import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.image.ImageStrategy
 import org.schabi.newpipe.util.image.PreferredImageQuality
 
@@ -33,6 +39,7 @@ import org.schabi.newpipe.util.image.PreferredImageQuality
  */
 class FakeVideosReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.hasExtra("vuelta")) return returnTwice(context)
         if (intent.hasExtra("cortos")) {
             val pending = goAsync()
             thread {
@@ -68,6 +75,27 @@ class FakeVideosReceiver : BroadcastReceiver() {
             videos.find { it.url == url }?.let(::put)
         }
         Log.i("FakeVideos", "${videos.size} videos")
+    }
+
+    /**
+     * Takes the video out of the floating window while its page also asks for it. The page then gets
+     * it before the window has let go, which is rare but closed the app when leaving it again.
+     */
+    private fun returnTwice(context: Context) {
+        val holder = PlayerHolder.getInstance()
+        val player = PlayerHolder::class.java.declaredFields.first { it.type == Player::class.java }
+            .apply { isAccessible = true }.get(holder) as Player
+        val main = NavigationHelper.getPlayerIntent(
+            context,
+            PlayerService::class.java,
+            player.playQueue,
+            PlayerIntentType.AllOthers
+        )
+        ContextCompat.startForegroundService(context, main)
+        // The order is already waiting for this thread, and what the page asks for goes behind it
+        Thread.sleep(700)
+        player.fragmentListener.ifPresent { it.onViewCreated() }
+        Log.i("FakeVideos", "returned twice from ${player.playerType}")
     }
 
     /** Fills the home screen with Blender's films, whose license allows showing them in the store. */

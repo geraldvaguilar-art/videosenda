@@ -258,6 +258,14 @@ done
 sleep 4; foto c8a-muchas-veces
 [ "$(adb shell pidof "$PKG")" = "$PROCESO" ]; check $? "salir y volver muchas veces no la cierra"
 suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
+# La página pide el video justo cuando la ventana lo está soltando
+adb shell input keyevent HOME; sleep 4
+adb shell am broadcast -n "$PKG/app.senda.video.FakeVideosReceiver" --es vuelta si; sleep 5
+adb logcat -d -s FakeVideos | grep 'returned twice'
+for _ in 1 2; do abrir 4; suena || adb shell input keyevent MEDIA_PLAY; sleep 2; adb shell input keyevent HOME; sleep 4; done
+abrir 5; foto c8a-carrera
+[ "$(adb shell pidof "$PKG")" = "$PROCESO" ]; check $? "volver mientras la ventana suelta el video no la cierra"
+suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
 # Al descargar se abre el selector de carpetas, que también cuenta como salir de la app
 PROCESO=$(adb shell pidof "$PKG"); adb shell mkdir -p /sdcard/Download/Videos
 for i in 1 2 3; do
