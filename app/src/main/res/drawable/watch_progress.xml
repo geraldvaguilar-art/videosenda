@@ -4,6 +4,6 @@
         android:id="@android:id/background"
         android:drawable="@color/duration_background_color" />
     <item android:id="@android:id/progress">
-        <clip android:drawable="@color/progress_red" />
+        <clip android:drawable="@color/videosenda_orange" />
     </item>
 </layer-list>

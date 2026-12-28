@@ -19,6 +19,7 @@
         <item name="floatingActionButtonStyle">@style/FloatingActionButtonTheme</item>
         <item name="toolbarSearchColor">@color/white</item>
         <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="button_text_color">@color/white</item>
     </style>
     <style name="Base" parent="Base.V21"/>
 
@@ -134,10 +135,14 @@
 
     <style name="DarkSettingsTheme" parent="DarkTheme">
         <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="colorControlActivated">@color/videosenda_orange</item>
+        <item name="button_text_color">@color/videosenda_green</item>
     </style>
 
     <style name="BlackSettingsTheme" parent="BlackTheme">
         <item name="colorAccent">@color/black_settings_accent_color</item>
+        <item name="colorControlActivated">@color/videosenda_orange</item>
+        <item name="button_text_color">@color/videosenda_green</item>
     </style>
 
     <!-- Router Activity -->
@@ -153,6 +158,7 @@
     <style name="RouterActivityThemeLight" parent="Base.RouterActivityThemeLight" />
 
     <style name="Base.RouterActivityThemeDark" parent="DarkTheme">
+        <item name="colorControlActivated">@color/videosenda_orange</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>

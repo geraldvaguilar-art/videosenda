@@ -60,7 +60,12 @@
     </plurals>
 
     <dimen name="bottom_bar_height">56dp</dimen>
-    <color name="progress_red">#F00</color>
+
+    <!-- The colors of the icon. The orange goes where the dark green would not be seen. -->
+    <color name="videosenda_green">#0F3833</color>
+    <color name="videosenda_orange">#F59C62</color>
+    <!-- For what is written on colorControlActivated -->
+    <attr name="button_text_color" format="color" />
 
     <style name="FilterButton">
         <item name="android:layout_width">wrap_content</item>
@@ -85,4 +90,5 @@
         <item name="android:textSize">11sp</item>
         <item name="textAllCaps">false</item>
     </style>
+    <string name="donate_newpipe">Donate to NewPipe</string>
 </resources>

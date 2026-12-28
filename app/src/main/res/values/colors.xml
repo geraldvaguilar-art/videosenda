@@ -12,7 +12,7 @@
     <!-- Light Theme -->
     <color name="light_background_color">#FFFFFF</color>
     <color name="light_dialog_background_color">#EEEEEE</color>
-    <color name="light_settings_accent_color">#e53935</color>
+    <color name="light_settings_accent_color">@color/videosenda_green</color>
     <color name="light_separator_color">#32000000</color>
     <color name="light_ripple_color">#48868686</color>
     <color name="light_selected_color">#2a868686</color>
@@ -27,7 +27,7 @@
     <!-- Dark Theme -->
     <color name="dark_background_color">#222222</color>
     <color name="dark_dialog_background_color">#424242</color>
-    <color name="dark_settings_accent_color">#ff5252</color>
+    <color name="dark_settings_accent_color">@color/videosenda_orange</color>
     <color name="dark_separator_color">#0affffff</color>
     <color name="dark_ripple_color">#48ffffff</color>
     <color name="dark_selected_color">#2affffff</color>
@@ -71,8 +71,8 @@
     <!-- GigaGet download Theme colors -->
     <color name="audio_left_to_load_color">#555555</color>
     <color name="audio_already_load_color">#000000</color>
-    <color name="video_left_to_load_color">#CD5656</color>
-    <color name="video_already_load_color">#BC211D</color>
+    <color name="video_left_to_load_color">#3F7A70</color>
+    <color name="video_already_load_color">@color/videosenda_green</color>
     <color name="subtitle_left_to_load_color">#008ea4</color>
     <color name="subtitle_already_load_color">#005a71</color>
 

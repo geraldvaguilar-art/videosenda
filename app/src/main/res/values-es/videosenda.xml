@@ -53,4 +53,5 @@
         <item quantity="many">%d de videos agregados</item>
         <item quantity="other">%d videos agregados</item>
     </plurals>
+    <string name="donate_newpipe">Donar a NewPipe</string>
 </resources>

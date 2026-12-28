@@ -137,6 +137,13 @@ echo "Primer video: $PRIMERO"
 [ -n "$PRIMERO" ] || terminar
 
 
+menu_y_ajustes() {
+  adb shell input tap 72 260; sleep 3; foto "g-menu-$1"
+  hay "Donar a NewPipe"; check $? "el menú dice «Donar a NewPipe» ($1)"
+  tocar "Ajustes" 3; foto "g-ajustes-$1"
+  tocar "Vídeo y audio" 3; foto "g-ajustes-video-$1"
+  adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 3
+}
 if parte portada; then
 adb shell input swipe 540 700 540 700 1200; sleep 3
 foto 5-menu
@@ -194,13 +201,23 @@ adb shell input keyevent BACK; adb shell input keyevent BACK; adb shell input ke
 tocar "Mostrar detalles del canal" 12; foto b-canal
 adb shell input keyevent BACK; sleep 2
 adb shell cmd uimode night no; sleep 6; foto b-claro
+menu_y_ajustes claro
 tocar "Suscripciones" 3; foto b-claro-suscripciones; tocar "Para ti" 2
 tocar "Mostrar detalles del canal" 12; foto b-claro-canal
 adb shell input keyevent BACK; sleep 2
 adb shell cmd uimode night yes; sleep 6
 
+menu_y_ajustes oscuro
+# Con la letra más grande, el nombre también cabe en una línea
+adb shell settings put system font_scale 2.0; sleep 6
+adb shell input tap 72 260; sleep 3; foto g-menu-letra-grande
+adb shell settings put system font_scale 1.0; sleep 5
+
 adb shell am force-stop "$PKG"
-abrir 6
+# La pantalla de inicio dura poco: varias seguidas y se mira la que la tenga
+adb shell "am start -n $(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -1 | tr -d '\r') >/dev/null; for i in 1 2 3; do screencap -p /sdcard/inicio\$i.png; done"
+for i in 1 2 3; do adb pull "/sdcard/inicio$i.png" "capturas/g-inicio-$i.png" >/dev/null; done
+sleep 5
 [ -n "$(titulo)" ]; check $? "al volver a abrir, la portada sale enseguida"
 tocar "$(titulo)" 20
 tocar "No" 2 # la pregunta del emergente
@@ -243,6 +260,8 @@ adb shell cmd uimode night yes; sleep 6
 suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
 adb shell input keyevent HOME; sleep 6
 foto c7-emergente
+# El botón de cerrarla sale mientras se arrastra
+adb shell input draganddrop 700 900 540 1500 3000 & sleep 2; foto c7b-cerrar; wait $!
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -E 'ty=APPLICATION_OVERLAY|Requested w=' | head -8
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena; check $? "al salir sigue en la ventana emergente"
 abrir 6; foto c8-de-vuelta

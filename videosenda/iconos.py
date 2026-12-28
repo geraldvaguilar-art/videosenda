@@ -4,6 +4,7 @@
 Solo hace falta ejecutarlo si cambia el dibujo. Necesita Pillow. Con el archivo de la letra Roboto
 como argumento, también hace la imagen ancha de fastlane.
 """
+import math
 import pathlib
 import sys
 
@@ -91,6 +92,18 @@ banner = Image.new("RGBA", (320, 180), BACK)
 logo = draw(150, TIGHT)
 banner.alpha_composite(logo, (85, 15))
 banner.save(RES / "mipmap-xhdpi/newpipe_tv_banner.png")
+draw(288, (24, 18, 66)).save(RES / "drawable-nodpi/videosenda_logo.png")
+
+# El fondo del encabezado del menú: curvas como la del sendero, en verdes apenas más claros
+W, H = 1134, 671
+header = Image.new("RGB", (W * 2, H * 2), BACK)
+d = ImageDraw.Draw(header)
+for height, wave, thick, color in ((90, 90, 130, "#133F39"), (330, 110, 110, "#174740"), (590, 80, 150, "#133F39")):
+    for i in range(-thick, W + thick, 2):
+        x, y = i * 2, (height + wave * math.sin(i / W * 2 * math.pi + height / 130)) * 2
+        d.ellipse((x - thick, y - thick, x + thick, y + thick), fill=color)
+header.resize((W, H), Image.LANCZOS).save(RES / "drawable-nodpi/background_header.png", optimize=True)
+
 if len(sys.argv) > 1:
     wide = Image.new("RGBA", (1024, 500), BACK)
     wide.alpha_composite(draw(340, TIGHT), (39, 80))

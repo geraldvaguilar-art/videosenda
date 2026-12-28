@@ -3,8 +3,8 @@
 
     <!-- Follows service's primary color -->
     <style name="ServiceColoredButton" parent="Widget.AppCompat.Button.Colored">
-        <item name="colorButtonNormal">?attr/colorPrimary</item>
-        <item name="android:textColor">@color/subscribe_text_color</item>
+        <item name="colorButtonNormal">?attr/colorControlActivated</item>
+        <item name="android:textColor">?attr/button_text_color</item>
         <item name="colorControlHighlight">@color/dark_ripple_color</item>
     </style>
 
@@ -65,7 +65,7 @@
     </style>
 
     <style name="FloatingActionButtonTheme" parent="Widget.Design.FloatingActionButton">
-        <item name="tint">?attr/actionColor</item>
+        <item name="tint">?attr/button_text_color</item>
     </style>
 
     <style name="DarkPopupMenu" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />

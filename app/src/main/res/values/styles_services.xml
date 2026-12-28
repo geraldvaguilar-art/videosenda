@@ -7,10 +7,14 @@
 
     <style name="DarkTheme.YouTube" parent="DarkTheme" tools:keep="@style/DarkTheme_YouTube">
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
+        <item name="colorControlActivated">@color/videosenda_orange</item>
+        <item name="button_text_color">@color/videosenda_green</item>
     </style>
 
     <style name="BlackTheme.YouTube" parent="BlackTheme" tools:keep="@style/BlackTheme_YouTube">
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
+        <item name="colorControlActivated">@color/videosenda_orange</item>
+        <item name="button_text_color">@color/videosenda_green</item>
     </style>
 
     <!-- SoundCloud -->

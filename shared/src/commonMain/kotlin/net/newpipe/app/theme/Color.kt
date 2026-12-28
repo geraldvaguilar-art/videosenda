@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 
 val logoBackground = Color(0xFF123C3A)
 
-val primaryLight = Color(0xFF904A45)
+val primaryLight = Color(0xFF0F3833)
 val onPrimaryLight = Color(0xFFFFFFFF)
 val primaryContainerLight = Color(0xFFFFDAD6)
 val onPrimaryContainerLight = Color(0xFF3B0908)
@@ -46,8 +46,8 @@ val surfaceContainerLight = Color(0xFFFCEAE8)
 val surfaceContainerHighLight = Color(0xFFF6E4E2)
 val surfaceContainerHighestLight = Color(0xFFF1DEDC)
 
-val primaryDark = Color(0xFFFFB3AC)
-val onPrimaryDark = Color(0xFF571E1B)
+val primaryDark = Color(0xFFF59C62)
+val onPrimaryDark = Color(0xFF0F3833)
 val primaryContainerDark = Color(0xFF73332F)
 val onPrimaryContainerDark = Color(0xFFFFDAD6)
 val secondaryDark = Color(0xFFE7BDB8)

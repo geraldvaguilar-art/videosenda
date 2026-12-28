@@ -64,10 +64,10 @@ Todo está en `app/src/main/java/app/senda/video/`:
 - `PopupSetup` agranda la ventana emergente y pregunta una vez si debe abrirse al salir.
 - `HomeSetup` pone una sola vez las pestañas, la barra inferior y el fondo negro. Se repite al restaurar una copia de NewPipe.
 - `Spanish` pone el doblaje al español si existe y, si no, subtítulos en español. YouTube casi nunca dice el idioma del video: se deduce de los subtítulos automáticos y, si no hay, de la descripción.
+- `Colors` y `values/videosenda.xml` tienen los colores: verde `#0F3833` y naranja `#F59C62`, este donde el verde no se distinga (modo oscuro y encima de un video). Lo escrito encima usa `button_text_color`. En rojo solo quedan «En directo» y el corazón.
 - `StreamRetry` pide enlaces nuevos cuando YouTube responde 403 a mitad de un video. Es provisional: revísalo cuando NewPipe cierre su issue 13824.
 
 ## Pendiente
 
 1. Probar la 0.3.0 en el teléfono del dueño con videos de YouTube: sugeridos, comentarios y ventana flotante. Confirmar si el ZIP de Takeout trae «Ver más tarde» y «Videos que me gustan».
-2. 0.4.1, cuando la 0.4.0 esté publicada: cambiar el rojo de NewPipe por los colores de VideoSenda, y repetir con ellos las capturas de fastlane.
-3. Al pasar un video a la ventana flotante o de vuelta a su página, el círculo de carga gira unos segundos, porque `Player.handleIntentPost` lo carga otra vez. Evitarlo si se puede; toca la reproducción.
+2. 0.4.2: al pasar un video a la ventana flotante o de vuelta a su página, el círculo de carga gira unos segundos, porque `Player.handleIntentPost` lo carga otra vez. Evitarlo si se puede; toca la reproducción.
