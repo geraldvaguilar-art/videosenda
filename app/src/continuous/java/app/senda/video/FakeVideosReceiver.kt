@@ -24,7 +24,6 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import org.schabi.newpipe.extractor.stream.VideoStream
-import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.player.PlayerIntentType
 import org.schabi.newpipe.player.PlayerService
 import org.schabi.newpipe.player.helper.PlayerHolder
@@ -83,8 +82,9 @@ class FakeVideosReceiver : BroadcastReceiver() {
      */
     private fun returnTwice(context: Context) {
         val holder = PlayerHolder.getInstance()
-        val player = PlayerHolder::class.java.declaredFields.first { it.type == Player::class.java }
-            .apply { isAccessible = true }.get(holder) as Player
+        val service = PlayerHolder::class.java.declaredFields.first { it.type == PlayerService::class.java }
+            .apply { isAccessible = true }.get(holder) as PlayerService
+        val player = service.player
         val main = NavigationHelper.getPlayerIntent(
             context,
             PlayerService::class.java,
