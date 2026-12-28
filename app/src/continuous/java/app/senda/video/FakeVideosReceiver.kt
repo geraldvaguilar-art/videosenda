@@ -84,7 +84,7 @@ class FakeVideosReceiver : BroadcastReceiver() {
         val holder = PlayerHolder.getInstance()
         val service = PlayerHolder::class.java.declaredFields.first { it.type == PlayerService::class.java }
             .apply { isAccessible = true }.get(holder) as PlayerService
-        val player = service.player
+        val player = checkNotNull(service.player)
         val main = NavigationHelper.getPlayerIntent(
             context,
             PlayerService::class.java,
