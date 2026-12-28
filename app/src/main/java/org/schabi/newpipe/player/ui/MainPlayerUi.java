@@ -402,6 +402,10 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                     break;
                 case MINIMIZE_ON_EXIT_MODE_POPUP:
                     getParentActivity().ifPresent(activity -> {
+                        if (PopupSetup.isDownloading(activity)) {
+                            player.useVideoAndSubtitles(false);
+                            return;
+                        }
                         player.setRecovery();
                         PopupSetup.onExit();
                         NavigationHelper.playOnPopupPlayer(activity, player.getPlayQueue(), true);

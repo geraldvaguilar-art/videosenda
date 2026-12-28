@@ -9,6 +9,7 @@ import android.app.Activity
 import android.content.Context
 import android.provider.Settings
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
@@ -28,6 +29,13 @@ object PopupSetup {
     fun onExit() {
         openedOnExit = true
     }
+
+    /**
+     * Choosing where to save a download opens another app, but it is not leaving this one. Android
+     * hides the floating windows there, so only the audio goes on until coming back.
+     */
+    @JvmStatic
+    fun isDownloading(activity: AppCompatActivity) = activity.supportFragmentManager.findFragmentByTag("downloadDialog") != null
 
     /**
      * Whether to take the video out of the window: it only opened when leaving the app, and the page
