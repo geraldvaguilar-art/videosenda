@@ -71,4 +71,4 @@ Todo está en `app/src/main/java/app/senda/video/`:
 ## Pendiente
 
 1. Probar la 0.3.0 en el teléfono del dueño con videos de YouTube: sugeridos, comentarios y ventana flotante. Confirmar si el ZIP de Takeout trae «Ver más tarde» y «Videos que me gustan».
-2. 0.4.2: dar el APK al dueño y no publicarla hasta que confirme. Falta comprobar en un teléfono que una descarga se recupera del 403, porque YouTube bloquea los servidores de GitHub.
+2. 0.4.2 publicada y probada en el teléfono del dueño (círculo de carga). Falta comprobar en un teléfono que una descarga se recupera del 403, porque YouTube bloquea los servidores de GitHub.
