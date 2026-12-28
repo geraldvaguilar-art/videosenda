@@ -198,6 +198,7 @@ tocar "Canales que no se recomiendan" 2; check $? "lista de canales quitados"
 foto a-canales-quitados
 adb shell input keyevent BACK; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 2
 
+adb shell am force-stop "$PKG"; abrir 6
 tocar "Mostrar detalles del canal" 12; foto b-canal
 adb shell input keyevent BACK; sleep 2
 adb shell cmd uimode night no; sleep 6; foto b-claro
@@ -261,7 +262,7 @@ suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; slee
 adb shell input keyevent HOME; sleep 6
 foto c7-emergente
 # El botón de cerrarla sale mientras se arrastra
-adb shell input draganddrop 700 900 540 1500 3000 & sleep 2; foto c7b-cerrar; wait $!
+adb shell input swipe 540 1200 540 1500 4000 & sleep 2; foto c7b-cerrar; wait $!
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -E 'ty=APPLICATION_OVERLAY|Requested w=' | head -8
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY' && suena; check $? "al salir sigue en la ventana emergente"
 abrir 6; foto c8-de-vuelta
