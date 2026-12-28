@@ -203,6 +203,11 @@ adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/wat
 sleep 15
 foto d-enlace
 [ -n "$(adb shell pidof "$PKG")" ]; check $? "abre un enlace sin cerrarse"
+adb shell input keyevent HOME; sleep 3; despejar
+adb shell input swipe 540 1900 540 500 250; sleep 4
+for _ in 1 2 3; do pantalla | grep -q "VideoSenda" && break; adb shell input swipe 540 1700 540 700 400; sleep 2; done
+foto d2-lista-de-apps
+pantalla | grep -q "VideoSenda"; check $? "sale en la lista de apps"
 fi
 
 if parte video; then

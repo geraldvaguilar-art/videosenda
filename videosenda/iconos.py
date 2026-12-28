@@ -83,6 +83,8 @@ for name, scale in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 
     draw(round(48 * scale), TIGHT, back=BACK, radius=0.22).save(mip / "ic_launcher.png")
     for icon in ("ic_newpipe_triangle_white", "ic_newpipe_update"):
         draw(round(24 * scale), TIGHT, WHITE, WHITE).save(res / f"{icon}.png")
+draw(192, TIGHT, back=BACK, radius=0.22).save(
+    RES.parents[3] / "fastlane/metadata/android/en-US/images/icon.png")
 banner = Image.new("RGBA", (320, 180), BACK)
 logo = draw(150, TIGHT)
 banner.alpha_composite(logo, (85, 15))
