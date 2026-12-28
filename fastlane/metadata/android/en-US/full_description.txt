@@ -1,1 +1,7 @@
-NewPipe does not use any Google framework libraries, or the YouTube API. It only parses the website in order to gain the information it needs. Therefore this app can be used on devices without Google Services installed. Also, you don't need a YouTube account to use NewPipe, and it's FLOSS.
+VideoSenda plays YouTube videos without ads and without an account. The home screen suggests videos based on your history and your subscriptions, and that is worked out on your phone: nothing is sent to anyone.
+
+It starts with the Spanish audio when a video is dubbed, or with Spanish subtitles when it is not. It keeps playing in a floating window or in the background, downloads videos, and imports your history, subscriptions and playlists from Google Takeout.
+
+It does not use Google's libraries or the YouTube API, so it also works on phones without Google services.
+
+VideoSenda is free software (GPL-3.0) based on NewPipe, but it is not made or supported by the NewPipe team. The pictures show open movies by the Blender Foundation (CC BY).

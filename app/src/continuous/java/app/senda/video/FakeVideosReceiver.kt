@@ -10,8 +10,11 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import java.util.Locale
+import kotlin.concurrent.thread
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.MediaFormat
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
@@ -21,6 +24,8 @@ import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import org.schabi.newpipe.extractor.stream.VideoStream
 import org.schabi.newpipe.util.InfoCache
+import org.schabi.newpipe.util.image.ImageStrategy
+import org.schabi.newpipe.util.image.PreferredImageQuality
 
 /**
  * YouTube does not let GitHub's computers play anything. For the tests, this makes the videos of
@@ -28,6 +33,14 @@ import org.schabi.newpipe.util.InfoCache
  */
 class FakeVideosReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.hasExtra("cortos")) {
+            val pending = goAsync()
+            thread {
+                saveOpenMovies(context)
+                pending.finish()
+            }
+            return
+        }
         val videos = HomeStore.get(context).home().take(20)
         var links = 0
         fun put(video: Video) {
@@ -36,6 +49,7 @@ class FakeVideosReceiver : BroadcastReceiver() {
             info.viewCount = video.views
             info.uploaderName = video.channelName
             info.uploaderUrl = video.channelUrl
+            info.uploaderAvatars = ImageStrategy.dbUrlToImageList(video.avatar)
             info.thumbnails = video.toStreamInfoItem().thumbnails
             info.description = Description("Descripción de prueba", Description.Type.PLAIN_TEXT)
             info.relatedItems = videos.filter { it != video }.map<Video, InfoItem> { it.toStreamInfoItem() }
@@ -54,6 +68,30 @@ class FakeVideosReceiver : BroadcastReceiver() {
             videos.find { it.url == url }?.let(::put)
         }
         Log.i("FakeVideos", "${videos.size} videos")
+    }
+
+    /** Fills the home screen with Blender's films, whose license allows showing them in the store. */
+    private fun saveOpenMovies(context: Context) {
+        val avatar = runCatching {
+            val images = ChannelInfo.getInfo(NewPipe.getService(YOUTUBE_ID), CHANNEL).avatars
+            ImageStrategy.choosePreferredImage(images, PreferredImageQuality.HIGH)
+        }.onFailure { Log.w("FakeVideos", "No avatar", it) }.getOrNull()
+        val videos = OPEN_MOVIES.map { (id, title, duration) ->
+            Video(
+                url = "https://www.youtube.com/watch?v=$id",
+                title = title,
+                channelName = "Blender",
+                channelUrl = CHANNEL,
+                thumbnail = "https://i.ytimg.com/vi/$id/maxresdefault.jpg",
+                duration = duration,
+                views = -1,
+                uploadTime = null,
+                uploadText = null,
+                avatar = avatar
+            )
+        }
+        HomeStore.get(context).saveHome(videos)
+        Log.i("FakeVideos", "${videos.size} open movies")
     }
 
     private fun video(file: String, onlyVideo: Boolean) = VideoStream.Builder()
@@ -93,5 +131,18 @@ class FakeVideosReceiver : BroadcastReceiver() {
 
     private companion object {
         const val SERVER = "http://127.0.0.1:8000/"
+        const val CHANNEL = "https://www.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg"
+
+        val OPEN_MOVIES = listOf(
+            Triple("eRsGyueVLvQ", "Sintel", 888L),
+            Triple("WhWc3b3KhnY", "Spring", 465L),
+            Triple("_cMxraX_5RE", "Sprite Fright", 630L),
+            Triple("aqz-KE-bpKQ", "Big Buck Bunny", 635L),
+            Triple("UXqq0ZvbOnk", "Charge", 263L),
+            Triple("PVGeM40dABA", "Coffee Run", 185L),
+            Triple("mN0zPOpADL4", "Agent 327: Operation Barbershop", 232L),
+            Triple("Y-rmzh0PI3c", "Cosmos Laundromat", 730L),
+            Triple("R6MlUcmOul8", "Tears of Steel", 734L)
+        )
     }
 }

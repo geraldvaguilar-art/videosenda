@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Dibuja el icono de VideoSenda (el sendero de Senda que termina en un botón de reproducir).
 
-Solo hace falta ejecutarlo si cambia el dibujo. Necesita Pillow.
+Solo hace falta ejecutarlo si cambia el dibujo. Necesita Pillow. Con el archivo de la letra Roboto
+como argumento, también hace la imagen ancha de fastlane.
 """
 import pathlib
+import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 RES = pathlib.Path(__file__).resolve().parent.parent / "app/src/main/res"
 BACK, TRAIL, PLAY, WHITE = "#0F3833", "#F5EFE2", "#F59C62", "#FFFFFF"
@@ -89,3 +91,10 @@ banner = Image.new("RGBA", (320, 180), BACK)
 logo = draw(150, TIGHT)
 banner.alpha_composite(logo, (85, 15))
 banner.save(RES / "mipmap-xhdpi/newpipe_tv_banner.png")
+if len(sys.argv) > 1:
+    wide = Image.new("RGBA", (1024, 500), BACK)
+    wide.alpha_composite(draw(340, TIGHT), (39, 80))
+    font = ImageFont.truetype(sys.argv[1], 104)
+    font.set_variation_by_axes([700, 100])
+    ImageDraw.Draw(wide).text((339, 250), "VideoSenda", TRAIL, font, anchor="lm")
+    wide.convert("RGB").save(RES.parents[3] / "fastlane/metadata/android/en-US/images/featureGraphic.png")

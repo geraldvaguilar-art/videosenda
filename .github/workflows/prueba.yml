@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       parte:
-        description: "Partes que probar, separadas por espacios: portada video corte idioma listas"
+        description: "Partes que probar, separadas por espacios: portada video corte idioma listas (y tienda, que saca las capturas de fastlane)"
         default: portada video corte idioma listas
 
 permissions:
@@ -83,7 +83,7 @@ jobs:
           github-token: ${{ github.token }}
           path: app/build/outputs/apk/continuous
       - name: Instalar ffmpeg
-        if: contains(fromJSON('["video", "corte", "idioma"]'), matrix.parte)
+        if: contains(fromJSON('["video", "corte", "idioma", "tienda"]'), matrix.parte)
         run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
       - name: Enable KVM
         run: |
