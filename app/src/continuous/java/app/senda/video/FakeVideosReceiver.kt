@@ -82,7 +82,8 @@ class FakeVideosReceiver : BroadcastReceiver() {
                 title = title,
                 channelName = "Blender",
                 channelUrl = CHANNEL,
-                thumbnail = "https://i.ytimg.com/vi/$id/maxresdefault.jpg",
+                // Sintel is the only one without the big picture
+                thumbnail = "https://i.ytimg.com/vi/$id/${if (title == "Sintel") "hq" else "maxres"}default.jpg",
                 duration = duration,
                 views = -1,
                 uploadTime = null,

@@ -8,7 +8,7 @@ AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
 PKG=$("$AAPT" dump packagename "$APK")
 "$AAPT" dump badging "$APK" | grep -E "^package|^application:"
 MAL=0
-TROZO=12 # segundo del tráiler que sale en las capturas de la tienda
+TROZO=30 # segundo del tráiler que sale en las capturas de la tienda
 check() { if [ "$1" = 0 ]; then echo "CHECK BIEN $2"; else echo "CHECK MAL $2"; MAL=1; fi; }
 foto() { adb exec-out screencap -p > "capturas/$1.png"; }
 pantalla() { adb exec-out uiautomator dump /dev/tty 2>/dev/null; }
@@ -88,9 +88,8 @@ if parte video || parte corte || parte idioma || [ "${PARTE:-}" = tienda ]; then
   if [ "${PARTE:-}" = tienda ]; then
     # Un trozo del tráiler de Sintel (© Blender Foundation, CC BY 3.0), repetido
     curl -sSfLo sintel.mp4 https://download.blender.org/durian/trailer/sintel_trailer-720p.mp4
-    ffmpeg -loglevel error -y -i sintel.mp4 -vf fps=1,scale=180:-1,tile=6x9 -frames:v 1 capturas/trailer.png
-    ffmpeg -loglevel error -y -ss "$TROZO" -t 5 -i sintel.mp4 -c:v libx264 -g 24 -c:a aac trozo.mp4
-    ffmpeg -loglevel error -y -stream_loop 35 -i trozo.mp4 -c copy -movflags +faststart video.mp4
+        ffmpeg -loglevel error -y -ss "$TROZO" -t 2 -i sintel.mp4 -c:v libx264 -g 24 -c:a aac trozo.mp4
+    ffmpeg -loglevel error -y -stream_loop 89 -i trozo.mp4 -c copy -movflags +faststart video.mp4
   fi
   ffmpeg -loglevel error -y -i video.mp4 -an -c copy -movflags +faststart solo.mp4
   ffmpeg -loglevel error -y -i video.mp4 -vn -c copy -movflags +faststart en.m4a
@@ -386,7 +385,6 @@ tocar Sintel 14; foto t05
 adb shell cmd uimode night yes; adb shell input keyevent HOME; adb shell am force-stop "$PKG"
 adb shell wm size 2560x1600; adb shell wm density 320; sleep 8
 cortos; foto t09
-tocar Sintel 14; foto t10
 for f in capturas/t[01]*.png; do
   ffmpeg -loglevel error -y -i "$f" -q:v 3 "${f%.png}.jpeg"
   base64 -w 4000 "${f%.png}.jpeg" | sed "s|^|TIENDA $(basename "$f" .png) |"
