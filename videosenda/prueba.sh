@@ -259,6 +259,23 @@ done
 sleep 4; foto c8a-muchas-veces
 [ "$(adb shell pidof "$PKG")" = "$PROCESO" ]; check $? "salir y volver muchas veces no la cierra"
 suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
+# Al descargar se abre el selector de carpetas, que también cuenta como salir de la app
+PROCESO=$(adb shell pidof "$PKG"); adb shell mkdir -p /sdcard/Download/Videos
+for i in 1 2 3; do
+  tocar "Descargar" 4; [ "$i" = 1 ] && foto c8a-descargar
+  tocar "Aceptar" 5 || tocar "OK" 5
+  foto "c8a-carpeta-$i"
+  adb shell input keyevent BACK; sleep 3
+  hay "Aceptar" && { adb shell input keyevent BACK; sleep 2; }
+  tiene detail_video_title_view || adb shell dumpsys activity activities | grep -m2 -E 'mResumedActivity|topResumed'
+done
+tocar "Descargar" 4; tocar "Aceptar" 5 || tocar "OK" 5
+adb shell input swipe 540 1290 540 600 200; sleep 1
+tocar "Download" 2; tocar "Videos" 2; tocar "USE THIS FOLDER" 3; foto c8a-carpeta-permiso
+tocar "ALLOW" 6; foto c8a-descargando
+[ "$(adb shell pidof "$PKG")" = "$PROCESO" ]; check $? "descargar con un video en marcha no la cierra"
+adb shell ls -la /sdcard/Download/Videos
+suena || { echo "Vuelve a reproducir"; adb shell input keyevent MEDIA_PLAY; sleep 3; }
 # La que se abre con su botón se queda, para poder ver otras cosas en la app
 tocar "Emergente" 5; adb shell input keyevent HOME; sleep 3; abrir 6; foto c8b-con-su-boton
 adb shell dumpsys window windows | grep -A25 "$PKG" | grep -q 'ty=APPLICATION_OVERLAY'; check $? "la abierta con su botón se queda"
