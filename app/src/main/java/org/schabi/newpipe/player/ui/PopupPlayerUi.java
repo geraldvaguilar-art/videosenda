@@ -352,7 +352,9 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         // wrap in try-catch since it could sometimes generate errors randomly
         try {
             if (popupHasParent()) {
-                windowManager.removeView(binding.getRoot());
+                // The view is reused in the video page: if the window let go of it later, it would
+                // take it away from its new parent, and the app would close when leaving it again
+                windowManager.removeViewImmediate(binding.getRoot());
             }
         } catch (final IllegalArgumentException e) {
             Log.w(TAG, "Failed to remove popup from window manager", e);
